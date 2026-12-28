@@ -22,16 +22,17 @@ It cannot play streams protected with DRM. Those are left to Twitch's own player
 
 | For | Download |
 | --- | --- |
+| Firefox | [OmniPlayer 1.5.0](https://github.com/MisguidedFaun/OmniPlayer/raw/main/downloads/omniplayer-firefox-1.5.0.xpi), signed by Mozilla |
 | Chrome, Edge, Brave | [OmniPlayer 1.5.0](https://github.com/MisguidedFaun/OmniPlayer/raw/main/downloads/omniplayer-chrome-1.5.0.zip) |
 | Android, Twitch only | [OmniPlayer 0.2.2](https://github.com/MisguidedFaun/OmniPlayer/raw/main/downloads/omniplayer-android-0.2.2.apk) |
-| Firefox | Coming here when Mozilla has signed version 1.5.0 |
 
 To build the extension yourself, download this code, run `python3 build.py`, and look in the new `dist` folder.
 
 **Firefox** (140 or newer)
-- With a signed `.xpi` file: open it in Firefox and confirm. It stays installed.
-- With `omniplayer-firefox-<version>.zip`, which the build makes: open `about:debugging#/runtime/this-firefox`, click
-  **Load Temporary Add-on** and choose the zip. Firefox removes it when it closes.
+1. Download the `.xpi` file.
+2. Drag it from your downloads folder into a Firefox window, then click **Add**.
+
+New versions do not install by themselves: download the next one here and add it the same way. Your settings stay.
 
 **Chrome** (116 or newer; also Edge, Brave and other Chromium browsers)
 1. Unzip the download into a folder you will keep.
