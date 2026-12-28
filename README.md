@@ -3,7 +3,7 @@
 <img src="src/icons/128.png" width="96" alt="OmniPlayer icon">
 
 Watch live streams from Twitch, Kick, YouTube and TikTok in one player, with one list of the channels
-you follow. For Firefox and Chrome on a computer.
+you follow. For Firefox and Chrome on a computer. There is also an Android app, which plays only Twitch for now.
 
 Mozilla reviewers: the build instructions are in [BUILDING.md](BUILDING.md).
 
@@ -20,12 +20,12 @@ It cannot play streams protected with DRM. Those are left to Twitch's own player
 
 ## Install
 
-Get the files from [Releases](https://github.com/MisguidedFaun/OmniPlayer/releases). If there are none yet, build them: download this code,
-run `python3 build.py`, and look in the new `dist` folder.
+Get the files from [Releases](https://github.com/MisguidedFaun/OmniPlayer/releases). To build the extension
+yourself, download this code, run `python3 build.py`, and look in the new `dist` folder.
 
 **Firefox** (140 or newer)
 - With a signed `.xpi` file: open it in Firefox and confirm. It stays installed.
-- With `omniplayer-firefox-<version>.zip`: open `about:debugging#/runtime/this-firefox`, click
+- With `omniplayer-firefox-<version>.zip`, which the build makes: open `about:debugging#/runtime/this-firefox`, click
   **Load Temporary Add-on** and choose the zip. Firefox removes it when it closes.
 
 **Chrome** (116 or newer; also Edge, Brave and other Chromium browsers)
@@ -34,6 +34,10 @@ run `python3 build.py`, and look in the new `dist` folder.
 3. Click **Load unpacked** and choose the folder.
 
 Turn off the original Alternate Player first, because both take over Twitch channel pages.
+
+**Android** (8.0 or newer, Twitch only)
+1. Download `omniplayer-android-<version>.apk` on the phone and open it.
+2. If Android asks, allow your browser to install apps, then tap **Install**.
 
 ## Use
 
