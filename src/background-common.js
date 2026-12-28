@@ -1,0 +1,424 @@
+'use strict';
+
+// Shared by the Firefox background page and the Chrome service worker.
+
+// In Firefox only browser.* returns promises, chrome.* does not.
+const api = globalThis.browser || chrome;
+
+api.runtime.onMessage.addListener((oMessage, oSender, fnReply) => {
+	if (oMessage.sRequest === 'StartPlayer' && oSender.frameId === 0) {
+		const oParams = {
+			url: `${api.runtime.getURL('player.html')}${oMessage.sUrl}`
+		};
+		if (oMessage.bReplace) {
+			oParams.loadReplace = true;
+		}
+		api.tabs.update(oSender.tab.id, oParams);
+	}
+});
+// Third-party emotes (BetterTTV and 7TV) for the chat panel (opt-in setting bBttvEmotes).
+// Emote lists are cached in storage.local so the APIs are called at most once a day for global
+// emotes and every few hours per channel; the images themselves are cached by the browser.
+// Each emote is sent to the chat as [code, provider, id], provider 'b' = BetterTTV, '7' = 7TV.
+const EMOTES_TTL_GLOBAL = 24 * 3600e3;
+const EMOTES_TTL_CHANNEL = 6 * 3600e3;
+const EMOTES_TTL_USER_ID = 30 * 24 * 3600e3;
+const EMOTES_MAX_CHANNELS = 150;
+const EMOTES_CHANNEL_PREFIXES = [ 'bttv:ch:', 'stv:ch:', 'emotes:id:' ];
+const emotesPending = new Map();
+
+function emotesFromBttv(aEmotes) {
+	return Array.isArray(aEmotes) ? aEmotes.filter(e => e && typeof e.id == 'string' && /^[0-9a-f]{24}$/.test(e.id) && typeof e.code == 'string' && e.code).map(e => [ e.code, 'b', e.id ]) : [];
+}
+function emotesFrom7tv(oSet) {
+	const aEmotes = oSet && oSet.emotes;
+	return Array.isArray(aEmotes) ? aEmotes.filter(e => e && typeof e.id == 'string' && /^[0-9A-Za-z]{20,32}$/.test(e.id) && typeof e.name == 'string' && e.name).map(e => [ e.name, '7', e.id ]) : [];
+}
+async function emotesFetchJson(url) {
+	const response = await fetch(url, {
+		credentials: 'omit',
+		cache: 'no-cache'
+	});
+	if (response.status === 404) {
+		return null;
+	}
+	if (!response.ok) {
+		throw new Error(`HTTP ${response.status} ${url}`);
+	}
+	return response.json();
+}
+async function emotesTwitchUserId(login) {
+	const response = await fetch('https://gql.twitch.tv/gql', {
+		method: 'POST',
+		credentials: 'omit',
+		headers: {
+			'Client-ID': 'kimne78kx3ncx6brgo4mv6wki5h1ko'
+		},
+		body: JSON.stringify({
+			query: 'query($login: String!) { user(login: $login) { id } }',
+			variables: {
+				login
+			}
+		})
+	});
+	if (!response.ok) {
+		throw new Error(`HTTP ${response.status} gql`);
+	}
+	const json = await response.json();
+	const id = json && json.data && json.data.user && json.data.user.id;
+	return typeof id == 'string' && /^\d+$/.test(id) ? id : '';
+}
+// Returns the cached value if fresh; otherwise loads it, falling back to the stale copy if loading fails.
+async function emotesCached(key, ttl, load) {
+	const stored = (await api.storage.local.get(key))[key];
+	if (stored && Date.now() - stored.t < ttl) {
+		return stored.v;
+	}
+	if (emotesPending.has(key)) {
+		return emotesPending.get(key);
+	}
+	const promise = (async () => {
+		try {
+			const value = await load();
+			await api.storage.local.set({
+				[key]: {
+					t: Date.now(),
+					v: value
+				}
+			});
+			if (EMOTES_CHANNEL_PREFIXES.some(prefix => key.startsWith(prefix))) {
+				emotesPruneChannels().catch(() => {});
+			}
+			return value;
+		} catch (error) {
+			console.warn('[OmniPlayer] emotes:', error);
+			if (stored) {
+				return stored.v;
+			}
+			throw error;
+		} finally {
+			emotesPending.delete(key);
+		}
+	})();
+	emotesPending.set(key, promise);
+	return promise;
+}
+async function emotesPruneChannels() {
+	const all = await api.storage.local.get(null);
+	for (const prefix of EMOTES_CHANNEL_PREFIXES) {
+		const keys = Object.keys(all).filter(key => key.startsWith(prefix) && all[key] && Number.isFinite(all[key].t));
+		if (keys.length > EMOTES_MAX_CHANNELS) {
+			keys.sort((a, b) => all[a].t - all[b].t);
+			await api.storage.local.remove(keys.slice(0, keys.length - EMOTES_MAX_CHANNELS));
+		}
+	}
+}
+async function emotesForChannel(login) {
+	const getUserId = () => emotesCached('emotes:id:' + login, EMOTES_TTL_USER_ID, async () => {
+		const id = await emotesTwitchUserId(login);
+		if (!id) {
+			throw new Error(`No Twitch user ${login}`);
+		}
+		return id;
+	});
+	const lists = await Promise.all([
+		emotesCached('bttv:global', EMOTES_TTL_GLOBAL, async () => emotesFromBttv(await emotesFetchJson('https://api.betterttv.net/3/cached/emotes/global'))),
+		emotesCached('stv:global', EMOTES_TTL_GLOBAL, async () => emotesFrom7tv(await emotesFetchJson('https://7tv.io/v3/emote-sets/global'))),
+		emotesCached('bttv:ch:' + login, EMOTES_TTL_CHANNEL, async () => {
+			const json = await emotesFetchJson(`https://api.betterttv.net/3/cached/users/twitch/${await getUserId()}`);
+			return json ? emotesFromBttv(json.channelEmotes).concat(emotesFromBttv(json.sharedEmotes)) : [];
+		}),
+		emotesCached('stv:ch:' + login, EMOTES_TTL_CHANNEL, async () => {
+			const json = await emotesFetchJson(`https://7tv.io/v3/users/twitch/${await getUserId()}`);
+			return json ? emotesFrom7tv(json.emote_set) : [];
+		})
+	].map(promise => promise.catch(() => [])));
+	// Later lists win for the same code: channel emotes over global ones.
+	return [].concat(...lists);
+}
+api.runtime.onMessage.addListener((oMessage, oSender, fnReply) => {
+	if (oMessage && oMessage.sRequest === 'ChatEmotes' && typeof oMessage.sLogin == 'string' && /^[a-z0-9_]{1,25}$/.test(oMessage.sLogin)) {
+		emotesForChannel(oMessage.sLogin).then(aEmotes => fnReply({
+			aEmotes
+		}), () => fnReply({
+			aEmotes: []
+		}));
+		return true;
+	}
+});
+
+// Toolbar button: open the channel in the current tab in the player. A fallback for when Twitch
+// changes its page and our button in its header disappears.
+(api.action || api.browserAction).onClicked.addListener(oTab => {
+	const oMatch = /^https:\/\/(?:www|m)\.twitch\.tv\/([a-zA-Z0-9_]{1,25})\/?(?:[?#]|$)/.exec(oTab.url || '');
+	if (oMatch && ![ 'directory', 'downloads', 'jobs', 'search', 'settings', 'subscriptions', 'turbo', 'videos', 'wallet', 'drops', 'inventory' ].includes(oMatch[1].toLowerCase())) {
+		api.tabs.update(oTab.id, {
+			url: `${api.runtime.getURL('player.html')}?channel=${encodeURIComponent(oMatch[1].toLowerCase())}`
+		});
+		return;
+	}
+	const sCode = codeFromUrl(oTab.url || '');
+	if (sCode) {
+		api.tabs.update(oTab.id, {
+			url: `${api.runtime.getURL('player.html')}?channel=${encodeURIComponent(sCode)}`
+		});
+	} else {
+		api.tabs.create({
+			url: 'https://www.twitch.tv/'
+		});
+	}
+});
+
+// Live alerts: a notification when one of the chosen channels goes live. Needs no sign-in.
+// Only this script writes oLiveAlerts: { login: { sName, sStream, nSeenAt } }, where sStream is the id
+// of the stream seen last ('' if none, null if not checked yet) and nSeenAt the time it was seen live.
+const ALERTS_KEY = 'oLiveAlerts';
+const ALERTS_ALARM = 'live-alerts';
+const ALERTS_INTERVAL_MINUTES = 1;
+const ALERTS_MAX_PER_REQUEST = 100;
+// A stream that drops and comes back soon is not news.
+const ALERTS_QUIET_AFTER_LIVE = 15 * 60e3;
+let alertsQueue = Promise.resolve();
+
+// Changes are made one after another, so that none is lost.
+function alertsRun(task) {
+	const result = alertsQueue.then(task);
+	alertsQueue = result.catch(error => console.warn('[OmniPlayer] live alerts:', error));
+	return result;
+}
+async function alertsGet() {
+	return (await api.storage.local.get(ALERTS_KEY))[ALERTS_KEY] || {};
+}
+function alertsSave(alerts) {
+	return api.storage.local.set({
+		[ALERTS_KEY]: alerts
+	});
+}
+// The answer of Kick in the form of Twitch's, null if there is no such channel.
+async function alertsQueryKick(login) {
+	const response = await fetch(`https://kick.com/api/v2/channels/${login.slice(5)}`, {
+		credentials: 'omit',
+		cache: 'no-store',
+		headers: {
+			Accept: 'application/json'
+		}
+	});
+	if (response.status === 404) {
+		return null;
+	}
+	if (!response.ok) {
+		throw new Error(`HTTP ${response.status} kick`);
+	}
+	const {user, livestream} = await response.json();
+	return {
+		displayName: user && user.username,
+		broadcastSettings: {
+			title: livestream && livestream.session_title
+		},
+		stream: livestream ? {
+			id: String(livestream.id),
+			game: {
+				displayName: livestream.categories && livestream.categories[0] && livestream.categories[0].name
+			}
+		} : null
+	};
+}
+async function alertsQueryYouTube(login) {
+	const {bExists, sIdVideo} = await findVideoYouTube(login);
+	if (!bExists) {
+		return null;
+	}
+	const metadata = sIdVideo ? await getMetadataYouTube(sIdVideo) : {};
+	return {
+		displayName: nameFromCode(login),
+		broadcastSettings: {
+			title: metadata.sTitle
+		},
+		stream: metadata.bLive ? {
+			id: sIdVideo
+		} : null
+	};
+}
+async function alertsQueryTikTok(login) {
+	const room = await getRoomTikTok(login.slice(TIKTOK_PREFIX.length));
+	return room && {
+		displayName: room.sName,
+		broadcastSettings: {
+			title: room.sTitle
+		},
+		stream: room.bLive ? {
+			id: room.sIdRoom
+		} : null
+	};
+}
+async function alertsQuery(all) {
+	const users = new Map();
+	const logins = all.filter(login => !login.includes(':'));
+	await Promise.all(all.filter(login => login.includes(':')).map(async login => {
+		try {
+			users.set(login, await (login.startsWith(KICK_PREFIX) ? alertsQueryKick : login.startsWith(TIKTOK_PREFIX) ? alertsQueryTikTok : alertsQueryYouTube)(login));
+		} catch (error) {
+			// Alone (the bell was clicked) it is an error, in a check the other channels go on.
+			if (all.length === 1) {
+				throw error;
+			}
+			console.warn('[OmniPlayer] live alerts:', error);
+		}
+	}));
+	for (let i = 0; i < logins.length; i += ALERTS_MAX_PER_REQUEST) {
+		const response = await fetch('https://gql.twitch.tv/gql', {
+			method: 'POST',
+			credentials: 'omit',
+			headers: {
+				'Client-ID': 'kimne78kx3ncx6brgo4mv6wki5h1ko'
+			},
+			body: JSON.stringify({
+				query: 'query($logins: [String!]) { users(logins: $logins) { login displayName broadcastSettings { title } stream { id game { displayName } } } }',
+				variables: {
+					logins: logins.slice(i, i + ALERTS_MAX_PER_REQUEST)
+				}
+			})
+		});
+		if (!response.ok) {
+			throw new Error(`HTTP ${response.status} gql`);
+		}
+		const json = await response.json();
+		if (!json.data || !Array.isArray(json.data.users)) {
+			throw new Error('unexpected answer');
+		}
+		for (const user of json.data.users) {
+			if (user) {
+				users.set(user.login, user);
+			}
+		}
+	}
+	return users;
+}
+function alertsNotify(login, user) {
+	const game = user.stream.game && user.stream.game.displayName;
+	const title = user.broadcastSettings && user.broadcastSettings.title;
+	return api.notifications.create(`live:${login}`, {
+		type: 'basic',
+		iconUrl: api.runtime.getURL('icons/128.png'),
+		title: api.i18n.getMessage('J0776').replace('%', () => user.displayName || login),
+		message: [ game, title ].filter(text => text).join('\n')
+	});
+}
+async function alertsCheck() {
+	const alerts = await alertsGet();
+	const logins = Object.keys(alerts);
+	if (!logins.length) {
+		return;
+	}
+	const users = await alertsQuery(logins);
+	const now = Date.now();
+	const news = [];
+	for (const [login, alert] of Object.entries(alerts)) {
+		const user = users.get(login);
+		if (!user) {
+			continue;
+		}
+		alert.sName = user.displayName || login;
+		if (user.stream) {
+			if (alert.sStream !== null && alert.sStream !== user.stream.id && now - alert.nSeenAt > ALERTS_QUIET_AFTER_LIVE) {
+				news.push([ login, user ]);
+			}
+			alert.sStream = user.stream.id;
+			alert.nSeenAt = now;
+		} else if (alert.sStream === null) {
+			alert.sStream = '';
+		}
+	}
+	// Saved first: a notification that fails must not come back every minute.
+	await alertsSave(alerts);
+	for (const [login, user] of news) {
+		await alertsNotify(login, user);
+	}
+}
+async function alertsSchedule() {
+	if (!Object.keys(await alertsGet()).length) {
+		await api.alarms.clear(ALERTS_ALARM);
+	} else if (!await api.alarms.get(ALERTS_ALARM)) {
+		await api.alarms.create(ALERTS_ALARM, {
+			delayInMinutes: ALERTS_INTERVAL_MINUTES,
+			periodInMinutes: ALERTS_INTERVAL_MINUTES
+		});
+	}
+}
+// Answers false if there is no such channel.
+async function alertsSet(login, on) {
+	const alerts = await alertsGet();
+	if (on) {
+		let user = {
+			displayName: login
+		};
+		try {
+			user = (await alertsQuery([ login ])).get(login);
+		} catch (error) {
+			console.warn('[OmniPlayer] live alerts:', error);
+		}
+		if (!user) {
+			return false;
+		}
+		// If the channel is live now, only its next stream is news.
+		alerts[login] = {
+			sName: user.displayName || login,
+			sStream: 'stream' in user ? user.stream ? user.stream.id : '' : null,
+			nSeenAt: user.stream ? Date.now() : 0
+		};
+	} else {
+		delete alerts[login];
+	}
+	await alertsSave(alerts);
+	await alertsSchedule();
+	return true;
+}
+api.runtime.onMessage.addListener((oMessage, oSender, fnReply) => {
+	if (oMessage && oMessage.sRequest === 'LiveAlert' && typeof oMessage.sLogin == 'string' && CODE_CHANNEL.test(oMessage.sLogin)) {
+		alertsRun(() => alertsSet(oMessage.sLogin, oMessage.bOn === true)).then(bFound => fnReply({
+			bFound
+		}), () => fnReply({
+			bFound: true
+		}));
+		return true;
+	}
+});
+api.alarms.onAlarm.addListener(alarm => {
+	if (alarm.name === ALERTS_ALARM) {
+		alertsRun(alertsCheck);
+	}
+});
+api.notifications.onClicked.addListener(id => {
+	const login = id.startsWith('live:') ? id.slice(5) : '';
+	if (CODE_CHANNEL.test(login)) {
+		api.notifications.clear(id);
+		api.tabs.create({
+			url: `${api.runtime.getURL('player.html')}?channel=${encodeURIComponent(login)}`
+		}).then(tab => api.windows.update(tab.windowId, {
+			focused: true
+		}));
+	}
+});
+// Alarms do not always survive a restart of the browser.
+alertsRun(alertsSchedule);
+api.runtime.onStartup.addListener(() => alertsRun(alertsCheck));
+
+// The browser forgets a changed icon when it closes, so it is set at every start.
+function updateIcon() {
+	api.storage.local.get(Object.keys(COLORS_ICON)).then(oItems => {
+		const [ sColor, sColorLetters ] = getColorsIcon(oItems);
+		const asSizes = [ '16', '32', '48' ];
+		const bDefault = sColor === COLORS_ICON.sColorIcon && sColorLetters === COLORS_ICON.sColorIconLetters;
+		return (api.action || api.browserAction).setIcon(bDefault ? {
+			path: Object.fromEntries(asSizes.map(sSize => [ sSize, `/icons/${sSize}.png` ]))
+		} : {
+			imageData: Object.fromEntries(asSizes.map(sSize => [ sSize, createPixelsIcon(Number(sSize), sColor, sColorLetters) ]))
+		});
+	}).catch(oError => console.error(oError));
+}
+updateIcon();
+api.storage.onChanged.addListener((oChanges, sArea) => {
+	if (sArea === 'local' && Object.keys(COLORS_ICON).some(sKey => oChanges[sKey])) {
+		updateIcon();
+	}
+});

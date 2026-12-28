@@ -1,0 +1,1012 @@
+{
+	"M0001": {
+		"message": "Watch live streams from Twitch, Kick, YouTube and TikTok in one player, up to 4K, with one list of your followed channels."
+	},
+	"M0010": {
+		"message": "en"
+	},
+	"J0100": {
+		"message": "Broadcast ended"
+	},
+	"J0101": {
+		"message": "\n\nClick to open this channel on the Twitch.tv website:\n• To watch this broadcast or video in standard player.\n• To read the full description of the channel.\n• To perform other actions that are not available in the OmniPlayer."
+	},
+	"J0102": {
+		"message": "\n\nClick to watch other broadcasts and videos of this category."
+	},
+	"J0103": {
+		"message": "Untitled"
+	},
+	"J0104": {
+		"message": "Not specified"
+	},
+	"J0106": {
+		"message": "Stop the broadcast and start watching instant replay.\nThe SPACE key on the keyboard."
+	},
+	"J0107": {
+		"message": "Continue watching the broadcast.\nThe SPACE key on the keyboard."
+	},
+	"J0108": {
+		"message": "Mute the sound.\nPress PAGE DOWN or M key on the keyboard or click the mouse wheel (see the player settings)."
+	},
+	"J0109": {
+		"message": "Unmute the sound.\nPress PAGE UP or M key on the keyboard or click the mouse wheel (see the player settings)."
+	},
+	"J0112": {
+		"message": "Pause instant replay.\nPress K or 5 (numpad) key on the keyboard."
+	},
+	"J0113": {
+		"message": "Play instant replay.\nPress K or 5 (numpad) key on the keyboard."
+	},
+	"J0114": {
+		"message": "Mbit/s"
+	},
+	"J0120": {
+		"message": "Auto"
+	},
+	"J0121": {
+		"message": "Steel Blue"
+	},
+	"J0122": {
+		"message": "Goldish"
+	},
+	"J0123": {
+		"message": "Customizable"
+	},
+	"J0124": {
+		"message": "Maximal"
+	},
+	"J0125": {
+		"message": "Black And White"
+	},
+	"J0126": {
+		"message": "Good"
+	},
+	"J0127": {
+		"message": "Moderate"
+	},
+	"J0128": {
+		"message": "Bad"
+	},
+	"J0129": {
+		"message": "Customizable"
+	},
+	"J0133": {
+		"message": "OmniPlayer extension settings.json"
+	},
+	"J0136": {
+		"message": "After saving the settings, close this window."
+	},
+	"J0138": {
+		"message": "Incognito"
+	},
+	"J0139": {
+		"message": "(source)"
+	},
+	"J0140": {
+		"message": "fps"
+	},
+	"J0141": {
+		"message": "Hz"
+	},
+	"J0142": {
+		"message": "chan."
+	},
+	"J0143": {
+		"message": "kbit/s"
+	},
+	"J0144": {
+		"message": "Audio only"
+	},
+	"J0145": {
+		"message": "Offline"
+	},
+	"J0146": {
+		"message": "Live"
+	},
+	"J0147": {
+		"message": "Rerun"
+	},
+	"J0148": {
+		"message": "Translate this text"
+	},
+	"J0149": {
+		"message": "You are watching a live broadcast. Use the player menu to rewatch it."
+	},
+	"J0150": {
+		"message": "You are watching a previously recorded video"
+	},
+	"J0200": {
+		"message": "The browser was unable to play the video. Perhaps it allocated too much RAM."
+	},
+	"J0201": {
+		"message": "Your browser is unable to play the video or audio. If this shit happens on all Twitch.tv channels, then your browser does not support H.264 or AAC. In this case, please remove the “OmniPlayer” extension from your browser."
+	},
+	"J0203": {
+		"message": "The specified channel does not exist. Perhaps you typed the wrong address."
+	},
+	"J0204": {
+		"message": "This version of the “OmniPlayer” extension does not work in your browser. Please remove the extension from your browser and install the correct version."
+	},
+	"J0206": {
+		"message": "There is a problem with video playback.\n\nPossible causes:\n• Video or audio uses compression, which is not supported by your browser.\n• The browser does not have enough RAM, or the browser has allocated too much RAM, or the 32-bit browser has allocated too much address space (see browser's “Virtual Size” in the “Process Explorer” utility). Some 64-bit browsers cannot allocate more than 4 GB of RAM per process. All tabs with the player share a single process.\n• The video was corrupted.\n• Problems with computer hardware: overheating, overclocking, etc.\n• Bugs in computer software.\n\nPlease reload the page to continue viewing the broadcast. If the problem persists on other channels, and you do not know its cause, follow these steps one at a time until the error will disappear:\n• Close the several browser tabs (to free up memory).\n• Restart the browser.\n• Restart the computer.\n• Disable hardware-accelerated video decoding.\n• Reset the browser settings.\n• Update the video card drivers.\n• Uninstall the “codec pack” (if any)."
+	},
+	"J0208": {
+		"message": "There is a problem with video playback. Try to reload this page to continue watching."
+	},
+	"J0211": {
+		"message": "This channel is already open in another tab of the browser. Click the “Back” button to return to the previous page."
+	},
+	"J0215": {
+		"message": "The “$FULL_EXTENSION_NAME$” extension requires access to certain sites to play the broadcast. You have removed access to one of these sites. Please reset site access settings. If you do not know how to do this, reinstall the extension.\n\nDo you just need to disable the automatic start of the player? Read “Useful information” in the player menu.",
+		"placeholders": {
+			"FULL_EXTENSION_NAME": {
+				"content": "OmniPlayer"
+			}
+		}
+	},
+	"J0216": {
+		"message": "One of your browser settings prevents the $FULL_EXTENSION_NAME$ extension from working. To fix it, open the tab with the address $ADDRESS$. On the page, paste “$NAME$” into the search field. The current status of this setting will appear below. Double-click it to change the value to “false”.\n\nInstead of this setting, enable Total Cookie Protection.\n\nFor technical details, see https://bugzilla.mozilla.org/show_bug.cgi?id=1558467",
+		"placeholders": {
+			"FULL_EXTENSION_NAME": {
+				"content": "OmniPlayer"
+			},
+			"ADDRESS": {
+				"content": "about:config"
+			},
+			"NAME": {
+				"content": "privacy.firstparty.isolate"
+			}
+		}
+	},
+	"J0217": {
+		"message": "This broadcast is not available in your region. Click the “Back” button to return to the previous page."
+	},
+	"J0219": {
+		"message": "This broadcast is encrypted, so only Twitch's own player can play it."
+	},
+	"J0220": {
+		"message": "The $FULL_EXTENSION_NAME$ extension is not compatible with the Shelblock.",
+		"placeholders": {
+			"FULL_EXTENSION_NAME": {
+				"content": "OmniPlayer"
+			}
+		}
+	},
+	"J0221": {
+		"message": "An error occurred in $FULL_EXTENSION_NAME$ browser extension. Try to reload this page. If this error appears constantly, then the extension is not compatible with your browser or its settings.",
+		"placeholders": {
+			"FULL_EXTENSION_NAME": {
+				"content": "OmniPlayer"
+			}
+		}
+	},
+	"J0222": {
+		"message": "A change in your login status on Twitch.tv website has been detected. Reload the page to continue."
+	},
+	"F0501": {
+		"message": "Category:"
+	},
+	"F0502": {
+		"message": "Viewers:"
+	},
+	"A0503": {
+		"message": "The number of people watching this broadcast now, including you and perhaps the broadcaster. This number is updated about once a minute."
+	},
+	"A0504": {
+		"message": "Create a clip.\nThe ALT+X on the keyboard.\n\nYou must be logged in on the Twitch.tv website. If you pause the broadcast, you have less than a minute to create a clip."
+	},
+	"F0505": {
+		"message": "Disable"
+	},
+	"A0506": {
+		"message": "Change the volume.\nPress the UP/DOWN ARROWS on the keyboard or rotate the mouse wheel (see the player settings)."
+	},
+	"A0507": {
+		"message": "The duration of this broadcast.\nClick to show the player statistics."
+	},
+	"A0508": {
+		"message": "Click to see what's new in the extension!"
+	},
+	"A0509": {
+		"message": "Open or close the chat. This command is available in full-screen mode.\nThe C key on the keyboard."
+	},
+	"A0510": {
+		"message": "Open or close the player settings.\nThe V key on the keyboard."
+	},
+	"A0511": {
+		"message": "Toggle full-screen mode.\nPress ENTER or F key on the keyboard or double-click the view area."
+	},
+	"F0512": {
+		"message": "Video quality"
+	},
+	"A0513": {
+		"message": "You can reduce the quality if the download speed or your computer's performance is insufficient for continuous playback of this video. Not all channels allow to change the quality.\n\nSource — the source video with the highest quality. Other variants have lower quality; the source video was recompressed on the Twitch.tv server.\n\nAudio only — the video is not downloaded nor shown. This reduces the resource (CPU, RAM, Internet connection) usage by the player. Ideal for music listening."
+	},
+	"F0514": {
+		"message": "Simultaneous downloads"
+	},
+	"A0515": {
+		"message": "The video is downloaded from the network by the small parts — segments. A setting value greater than 1 allows you to simultaneously download a specified number of segments. This will increase the overall download speed, but only if the download speed of one segment is lower than the bandwidth of your Internet connection, or “time to first byte” more than 0.5 seconds (see in the statistics). Otherwise it will only get worse: you will have to increase the buffer size, and this will increase the stream delay.\n\nA setting value greater than 1 can slightly delay the start of playback after opening the player (see the description of the “Start playback” setting). It can also lengthen the playback interruption caused by a segment downloading error (see “Download errors” in the statistics)."
+	},
+	"F0516": {
+		"message": "Buffer size, seconds"
+	},
+	"A0517": {
+		"message": "The downloaded video accumulates in the buffer. Playback will begin as soon as the duration of the video in the buffer will be not less than the specified value. This allows not to interrupt the playback during short-term problems of the network or server.\n\nIf you have frequent interruption of the playback (see “Buffer underruns” in the statistics), try to increase this value.\n\nIncreasing the buffer size increases the “stream delay” (see in the statistics) — the time between the capture of the video on a remote computer and the playback of this video on your computer. Low stream delay is important only for those who use the chat.\n\nI do NOT recommend to use a very small buffer size because during low buffer fullness (less than 1 seconds of video, see “Buffer fullness” in the statistics) there can be annoying visual artifacts (jerking, blackening of the screen, etc.)."
+	},
+	"F0518": {
+		"message": "Start playback, seconds"
+	},
+	"A0519": {
+		"message": "Unlike the “Buffer size” setting, this setting affects only the first start of playback. Allows you to faster start watching after the opening of the player.\n\nWhen this is useful:\n\n• You want to start playback as soon as possible.\n\n• You have no problems with the download speed, therefore no need to wait when the buffer becomes full.\n\n“Start playback” can be greater than “Buffer size”, i.e. they can be swapped. This is useful in case of large “Start playback” (for example, more than 10 s) and if “Download rate” (see in the statistics) does not much exceed “Stream bit rate” (for example, no more than twice)."
+	},
+	"F0524": {
+		"message": "Reset"
+	},
+	"A0525": {
+		"message": "Reset the extension to default settings"
+	},
+	"F0526": {
+		"message": "Statistics"
+	},
+	"A0527": {
+		"message": "Show the player statistics.\nYou can also click the time in the lower left corner of the player."
+	},
+	"F0528": {
+		"message": "Save a debug report"
+	},
+	"A0529": {
+		"message": "Saves a file with technical details about the player, for tracking down a problem. Nothing is sent anywhere."
+	},
+	"F0530": {
+		"message": "Support the extension developer"
+	},
+	"A0531": {
+		"message": "If you liked the OmniPlayer extension, then you can thank the developer by donating him some money. Donation will also serve as a great motivation to continue the extension development."
+	},
+	"A0532": {
+		"message": "Drag to resize the chat. Double-click to restore the size."
+	},
+	"F0533": {
+		"message": "Instant replay duration, seconds"
+	},
+	"A0534": {
+		"message": "The player remembers the specified number of seconds of broadcasting. At any time you can pause the broadcast to replay them.\n\nThe greater the duration, the higher the memory usage. Anyway the maximum memory usage will not exceed 150 megabytes in Chrome or 100 megabytes in Firefox.\n\nMaximum duration (click “+” or “−” until the word “Maximal”) — remove the time limit, leaving only the memory limit."
+	},
+	"A0535": {
+		"message": "The last seconds of the broadcast. The duration can be changed in the settings.\nTo rewind, left-click or press J, SHIFT+J, LEFT ARROW, SHIFT+LEFT ARROW, L, SHIFT+L, RIGHT ARROW, SHIFT+RIGHT ARROW."
+	},
+	"A0536": {
+		"message": "Change the playback speed.\nThe keys 0 through 9, PLUS and MINUS on the keyboard.\nYour computer's performance may be insufficient for playback at the maximum speed."
+	},
+	"F0537": {
+		"message": "Buffer overflow, seconds"
+	},
+	"A0538": {
+		"message": "If duration of the video in the buffer exceeds the sum “Buffer size” + “Buffer overflow”, then part of this video will be deleted (see “Buffer overflows” in the statistics) and the red scissors icon will be shown in the upper right corner of the player.\n\nDecrease the setting to limit the maximum stream delay. Increase the setting to avoid skipping parts of the video."
+	},
+	"F0539": {
+		"message": "Resolution"
+	},
+	"F0540": {
+		"message": "Video"
+	},
+	"F0541": {
+		"message": "Audio"
+	},
+	"F0542": {
+		"message": "Server"
+	},
+	"F0543": {
+		"message": "Queue, s"
+	},
+	"F0544": {
+		"message": "Playlist, s"
+	},
+	"F0545": {
+		"message": "Polling interval, s"
+	},
+	"F0546": {
+		"message": "Added segments"
+	},
+	"F0547": {
+		"message": "Added seconds"
+	},
+	"F0548": {
+		"message": "Stream bit rate, Mbit/s"
+	},
+	"F0549": {
+		"message": "Download rate, Mbit/s"
+	},
+	"F0550": {
+		"message": "Time to first byte, s"
+	},
+	"F0551": {
+		"message": "Remux, ms"
+	},
+	"F0552": {
+		"message": "Stream delay, s"
+	},
+	"F0554": {
+		"message": "Watching duration"
+	},
+	"F0555": {
+		"message": "Total downloaded, MB"
+	},
+	"F0556": {
+		"message": "Dropped frames"
+	},
+	"F0557": {
+		"message": "Incomplete segments"
+	},
+	"F0558": {
+		"message": "Download errors"
+	},
+	"F0559": {
+		"message": "Buffer overflows"
+	},
+	"F0560": {
+		"message": "Buffer underruns"
+	},
+	"F0561": {
+		"message": "Playback"
+	},
+	"F0562": {
+		"message": "Colors"
+	},
+	"F0563": {
+		"message": "Buffering"
+	},
+	"F0564": {
+		"message": "Player color theme"
+	},
+	"A0565": {
+		"message": "To set your own colors, select the suitable theme, then open the “Colors” settings group. All changes will be saved in the “Customizable” theme."
+	},
+	"F0566": {
+		"message": "Background color"
+	},
+	"F0567": {
+		"message": "Buttons color"
+	},
+	"F0568": {
+		"message": "Headers color"
+	},
+	"F0569": {
+		"message": "Highlight color"
+	},
+	"F0570": {
+		"message": "Transparency, %"
+	},
+	"F0571": {
+		"message": "Check"
+	},
+	"A0572": {
+		"message": "Check the legibility of the interface elements and the readability of the text.\n\nTo leave the background intact, click this button while holding down the SHIFT key on the keyboard."
+	},
+	"F0573": {
+		"message": "Buffer fullness, s"
+	},
+	"F0574": {
+		"message": "Change volume by mouse wheel"
+	},
+	"A0575": {
+		"message": "Pressing the mouse wheel will mute the sound. Rotating the mouse wheel (and sometimes vertical swiping) will change the volume by specified percentage.\n\nOnly mute — handle pressing the wheel and ignore its rotation."
+	},
+	"F0576": {
+		"message": "No"
+	},
+	"F0577": {
+		"message": "Yes"
+	},
+	"A0578": {
+		"message": "The player remembers the specified number of seconds of broadcasting. At any time you can pause the broadcast to replay them.\n\nThe greater the duration, the higher the memory usage."
+	},
+	"F0579": {
+		"message": "Gradient color"
+	},
+	"F0580": {
+		"message": "Connection quality"
+	},
+	"A0581": {
+		"message": "Good — the download speed is always enough for the selected video quality (see the description of the “Video quality” setting). Select this option to make chatting easier (see the description of the “Buffer size” setting).\n\nModerate — sometimes the download speed falls below the desired level (see “Download rate” in the statistics). This is the most universal option.\n\nBad — the download speed often falls below the desired level or some segments cannot be downloaded due to network errors (see “Download errors” in the statistics). Select this option to reduce the number of playback interruptions.\n\nCustomizable — you have changed the settings in the “Buffering” settings group."
+	},
+	"F0582": {
+		"message": "Broadcast language:"
+	},
+	"F0583": {
+		"message": "Followers:"
+	},
+	"F0585": {
+		"message": "Channel created:"
+	},
+	"F0588": {
+		"message": "Team:"
+	},
+	"F0589": {
+		"message": "You:"
+	},
+	"F0590": {
+		"message": "must <a href='https://www.twitch.tv/login' rel='noopener noreferrer'>login on the Twitch.tv website</a> to follow, chat, create clips, earn Channel Points and Drops"
+	},
+	"F0591": {
+		"message": "Follow"
+	},
+	"A0592": {
+		"message": "Click to begin following this channel"
+	},
+	"F0593": {
+		"message": "Unfollow"
+	},
+	"A0594": {
+		"message": "Click to unfollow this channel"
+	},
+	"A0595": {
+		"message": "Check the box to receive updates on this channel's activity, including when it go live"
+	},
+	"A0597": {
+		"message": "Open or close the information about this channel.\nThe I key on the keyboard."
+	},
+	"A0599": {
+		"message": "Help.\nThe F1 key on the keyboard."
+	},
+	"J0600": {
+		"message": "Right click toggles auto start of OmniPlayer. Left click starts OmniPlayer."
+	},
+	"F0604": {
+		"message": "All Settings"
+	},
+	"F0605": {
+		"message": "Export"
+	},
+	"A0606": {
+		"message": "Save all extension settings to a file"
+	},
+	"F0607": {
+		"message": "Import"
+	},
+	"A0608": {
+		"message": "Restore all extension settings from the file"
+	},
+	"F0609": {
+		"message": "Interface"
+	},
+	"F0610": {
+		"message": "Interface size, %"
+	},
+	"A0611": {
+		"message": "Size of the player interface: buttons, text, etc. Does not affect the size of the video."
+	},
+	"F0612": {
+		"message": "Interface animation"
+	},
+	"A0613": {
+		"message": "You can turn off the animation of the player interface on slow computer, such as a tablet"
+	},
+	"A0618": {
+		"message": "Scroll down to see more content"
+	},
+	"F0619": {
+		"message": "I have read and understood"
+	},
+	"A0620": {
+		"message": "Do not show this news again.\n\nTo view all news later, click “All news” in the player menu."
+	},
+	"F0621": {
+		"message": "I will read it later"
+	},
+	"A0622": {
+		"message": "Temporarily close this window"
+	},
+	"F0623": {
+		"message": "Chat placement"
+	},
+	"A0624": {
+		"message": "Choose the side of the browser window for chat placement. Auto — automatically choose one of the two specified sides, depending on the aspect ratio of the window.\n\nThe CTRL+U on the keyboard."
+	},
+	"F0626": {
+		"message": "Chat"
+	},
+	"F0627": {
+		"message": "Hide after inactivity, s"
+	},
+	"A0628": {
+		"message": "The player interface will be hidden if you do not touch the mouse for the specified time"
+	},
+	"F0629": {
+		"message": "Closed chat"
+	},
+	"A0630": {
+		"message": "Choose how you want to close the chat. If the chat is unloaded:\n• It does not receive messages.\n• You are not in the chatters list.\n• Chests with bonus points will not open.\n• It will take more time to reopen the chat.\nIf the chat is hidden:\n• It continues to consume a significant amount of computer resources (CPU and RAM).\n• Chests with bonus points automatically open.\n• During the player start-up, it takes more time to begin the video playback."
+	},
+	"F0631": {
+		"message": "Unload"
+	},
+	"F0632": {
+		"message": "Hide"
+	},
+	"F0633": {
+		"message": "Notify"
+	},
+	"F0634": {
+		"message": "Audio output"
+	},
+	"A0635": {
+		"message": "Select the device for audio output. This setting is hidden if only one audio device is available."
+	},
+	"F0636": {
+		"message": "Give permission"
+	},
+	"A0637": {
+		"message": "Before selecting a device for audio output, you need to click this button and give the extension additional permission to change the microphone settings (the word “microphone” means both audio input and output)."
+	},
+	"F0640": {
+		"message": "Discover"
+	},
+	"F0641": {
+		"message": "All Categories"
+	},
+	"F0642": {
+		"message": "Following"
+	},
+	"F0643": {
+		"message": "Followed Channels"
+	},
+	"F0644": {
+		"message": "Followed Categories"
+	},
+	"F0645": {
+		"message": "My Clips"
+	},
+	"F0646": {
+		"message": "Notifications settings"
+	},
+	"A0647": {
+		"message": "Click to open the notifications settings on the Twitch.tv website"
+	},
+	"F0648": {
+		"message": "Chat version"
+	},
+	"A0649": {
+		"message": "Full-featured — identical to the popout chat on the Twitch.tv website. Whispers do not work in chat yet.\n\nLess features — no rooms, no moderation settings, no raids, no Bits, sometimes you need to confirm the sending of the first message. Use this version if the full-featured version does not work as it should. To enable inline moderation icons, check the “Mod Icons” option in your chat setting on the Twitch.tv website."
+	},
+	"F0650": {
+		"message": "Full-featured"
+	},
+	"F0651": {
+		"message": "Less features"
+	},
+	"F0652": {
+		"message": "Dark chat"
+	},
+	"A0652": {
+		"message": "Always open the chat in dark mode. If disabled, the chat uses the theme chosen on the Twitch.tv website or the one of your system."
+	},
+	"F0653": {
+		"message": "Copy channel address"
+	},
+	"A0654": {
+		"message": "Copy to clipboard the address of this channel to share it with other people, create a bookmark, etc."
+	},
+	"F0655": {
+		"message": "Copy broadcast address"
+	},
+	"A0656": {
+		"message": "Copy to clipboard the address of this broadcast to view it in another player that supports HLS, for example Media Player Classic, VLC Media Player, or MX Player. It can take several seconds for the address to be retrieve. The copied address will expire in 20 minutes."
+	},
+	"F0657": {
+		"message": "Stretch small video"
+	},
+	"A0658": {
+		"message": "The setting works when video resolution (see in the statistics) is less than the player size. If enabled, video will be stretched to the player size (keeping the aspect ratio). If disabled, video of the original size will be located in the center of the player, and the unused space will be filled with a black background.\n\nIf the broadcast has a lot of text or small details, you can disable stretching to prevent them from blurring.\n\nIf the page is zoomed, the browser will change the video size even with the setting disabled.\n\nThe CTRL+I on the keyboard."
+	},
+	"A0660": {
+		"message": "Open or close the menu.\nThe X or MENU key on the keyboard."
+	},
+	"F0661": {
+		"message": "All news"
+	},
+	"A0662": {
+		"message": "Latest news about this extension"
+	},
+	"F0663": {
+		"message": "Close"
+	},
+	"F0664": {
+		"message": "Rewatch this broadcast"
+	},
+	"A0665": {
+		"message": "Link to recording of this broadcast. Use it to continue watching this broadcast later or to share an interesting moment with other people. You can also right click this link."
+	},
+	"A0666": {
+		"message": "Close"
+	},
+	"A0667": {
+		"message": "Move"
+	},
+	"F0668": {
+		"message": "<strong>The version of the installed extension $FULL_EXTENSION_NAME$ is outdated.</strong> Reinstall this extension manually if your browser cannot update it.",
+		"placeholders": {
+			"FULL_EXTENSION_NAME": {
+				"content": "OmniPlayer"
+			}
+		}
+	},
+	"F0669": {
+		"message": "Hiding ads"
+	},
+	"F0670": {
+		"message": "Ads hidden"
+	},
+	"A0671": {
+		"message": "The number of Twitch ads hidden by the player.\n[ Duration of ads in seconds, the last ad on the right <Elapsed time between ads> ]"
+	},
+	"A0672": {
+		"message": "Toggle Picture-in-Picture mode.\nThe SHIFT+ENTER on the keyboard."
+	},
+	"F0679": {
+		"message": "Only mute"
+	},
+	"F0680": {
+		"message": "<strong>The version of the installed extension $FULL_EXTENSION_NAME$ is outdated.</strong> To update this extension, you need to update your browser first.",
+		"placeholders": {
+			"FULL_EXTENSION_NAME": {
+				"content": "OmniPlayer"
+			}
+		}
+	},
+	"F0700": {
+		"message": "Save a debug report"
+	},
+	"F0701": {
+		"message": "If you want to report a player or chat issue, please first check the standard Twitch player and <strong>popout</strong> chat. If the same issue occurs there, there is no need to report it. The extension developer is not affiliated with the owners of Twitch.tv and cannot affect operation of their website and the quality of the broadcasts."
+	},
+	"F0702": {
+		"message": "What went wrong? Your description is saved in the report."
+	},
+	"F0703": {
+		"message": "You can enter your e-mail address, so that the developer can answer you (for example, request more information, which happens quite often). If you do not want to provide your address, leave this field blank. If you do not receive the reply within a few weeks, try searching in spam the mail with the subject: $SUBJECT$.",
+		"placeholders": {
+			"SUBJECT": {
+				"content": "OmniPlayer"
+			}
+		}
+	},
+	"F0704": {
+		"message": "Together with your text, the report contains debug data about the player and your browser."
+	},
+	"F0705": {
+		"message": "Show debug data"
+	},
+	"F0706": {
+		"message": "Privacy policy"
+	},
+	"F0707": {
+		"message": "Save report"
+	},
+	"F0708": {
+		"message": "Something went wrong in the player"
+	},
+	"F0710": {
+		"message": "<strong>Make sure you have the latest version of the extension.</strong> This error may also be caused by your browser, so do not disable its updates."
+	},
+	"F0712": {
+		"message": "The player stopped because of an error. You can save a report with debug data to a file. Nothing is sent anywhere."
+	},
+	"F0715": {
+		"message": "If you know the cause or sequence of your actions that led to the error, then briefly describe them."
+	},
+	"F0717": {
+		"message": "Sending data"
+	},
+	"F0718": {
+		"message": "Back to the player"
+	},
+	"F0719": {
+		"message": "Failed to send data <b>:(</b>"
+	},
+	"F0720": {
+		"message": "Try again"
+	},
+	"F0723": {
+		"message": "In case of incorrect or missing English translation, please write the correct variant below. You can also do it yourself, without the help of extension developer."
+	},
+	"F0729": {
+		"message": "The data has been rejected by the server. <b>The version of the installed extension is outdated!</b> Please update the extension."
+	},
+	"F0730": {
+		"message": "The data has been rejected by the server. <b>Your browser is no longer supported by the extension!</b> Please update your browser or remove the extension."
+	},
+	"J0731": {
+		"message": "Watch this broadcast on Twitch.tv website"
+	},
+	"F1500": {
+		"message": "Useful information"
+	},
+	"A0732": {
+		"message": "Followed channels that are live now. Click one to switch to it here, middle-click to open it in a new tab."
+	},
+	"F0733": {
+		"message": "Followed live channels"
+	},
+	"F0734": {
+		"message": "Loading…"
+	},
+	"F0735": {
+		"message": "Log in on Twitch.tv, Kick.com, YouTube.com or TikTok.com to see your followed channels."
+	},
+	"F0736": {
+		"message": "None of your followed channels are live right now."
+	},
+	"F0737": {
+		"message": "Could not load followed channels. Try again later."
+	},
+	"A0738": {
+		"message": "Watch next to the current stream (split view, up to four streams)"
+	},
+	"F0739": {
+		"message": "Exit split view"
+	},
+	"A0740": {
+		"message": "Close the other streams and keep watching this one"
+	},
+	"F0741": {
+		"message": "Twitch name or any link"
+	},
+	"F0742": {
+		"message": "Open"
+	},
+	"A0743": {
+		"message": "Open this channel here"
+	},
+	"A0744": {
+		"message": "Watch this channel next to the current stream (split view, up to four streams)"
+	},
+	"A0745": {
+		"message": "Open this channel in this part of the split view"
+	},
+	"F0746": {
+		"message": "BetterTTV / 7TV emotes"
+	},
+	"A0747": {
+		"message": "Show BetterTTV and 7TV emotes (global and the channel's) in the chat. The emote lists are downloaded from betterttv.net and 7tv.io and kept for a few hours, the images are cached by the browser. BetterTTV and 7TV learn which channels you open the chat of."
+	},
+	"F0748": {
+		"message": "Search for"
+	},
+	"F0749": {
+		"message": "Open link in new tab"
+	},
+	"F0750": {
+		"message": "Copy"
+	},
+	"F0751": {
+		"message": "Following"
+	},
+	"F0752": {
+		"message": "Close this stream"
+	},
+	"A0753": {
+		"message": "Floating chat: show the chat on top of the video, see-through. Drag its bar to move it and its lower right corner to resize it."
+	},
+	"F0754": {
+		"message": "Chat"
+	},
+	"A0755": {
+		"message": "How dark the background of the chat is. At the far left there is no background."
+	},
+	"F0756": {
+		"message": "Dock"
+	},
+	"A0757": {
+		"message": "Put the chat back beside the video"
+	},
+	"A0758": {
+		"message": "Drag to resize the chat"
+	},
+	"F0759": {
+		"message": "Read deleted messages"
+	},
+	"A0760": {
+		"message": "When a moderator deletes a chat message, click the notice in its place to read it. Only for messages that arrived while the chat was open."
+	},
+	"F0761": {
+		"message": "Claim channel points"
+	},
+	"A0762": {
+		"message": "Click the channel points bonus for you when it appears. Works while the chat is open."
+	},
+	"J0763": {
+		"message": "Click to read the deleted message"
+	},
+	"A0764": {
+		"message": "Sleep timer: stop the stream after some time"
+	},
+	"F0765": {
+		"message": "Stop the stream in"
+	},
+	"F0766": {
+		"message": "minutes"
+	},
+	"F0767": {
+		"message": "Set"
+	},
+	"F0768": {
+		"message": "Turn off the timer"
+	},
+	"J0769": {
+		"message": "% min"
+	},
+	"A0770": {
+		"message": "Audio only: keep the sound, drop the video to save bandwidth"
+	},
+	"F0771": {
+		"message": "Audio only"
+	},
+	"F0772": {
+		"message": "Show video"
+	},
+	"A0773": {
+		"message": "Notify me when this channel goes live"
+	},
+	"A0774": {
+		"message": "Notifications are on. Click to turn them off"
+	},
+	"F0775": {
+		"message": "Notify me when live"
+	},
+	"J0776": {
+		"message": "% is live"
+	},
+	"F0777": {
+		"message": "The stream plays here by itself when it comes back"
+	},
+	"J0778": {
+		"message": "% is offline"
+	},
+	"J0779": {
+		"message": "Notify me when live"
+	},
+	"F0780": {
+		"message": "See who is live"
+	},
+	"J0781": {
+		"message": "You will be notified"
+	},
+	"F0782": {
+		"message": "When the streamer raids someone"
+	},
+	"A0783": {
+		"message": "What to do when the Twitch or Kick channel that you are watching raids (hosts) another channel"
+	},
+	"F0784": {
+		"message": "Ask me"
+	},
+	"F0785": {
+		"message": "Follow the raid"
+	},
+	"F0786": {
+		"message": "Stay"
+	},
+	"J0787": {
+		"message": "Raid to %"
+	},
+	"J0788": {
+		"message": "The raid is about to start"
+	},
+	"J0789": {
+		"message": "Going there when the raid starts"
+	},
+	"F0790": {
+		"message": "Stay here"
+	},
+	"J0791": {
+		"message": "Watch %"
+	},
+	"J0792": {
+		"message": "The raid has started"
+	},
+	"J0793": {
+		"message": "Hosting %"
+	},
+	"J0794": {
+		"message": "The viewers are being sent there"
+	},
+	"J0795": {
+		"message": "Going there in a few seconds"
+	},
+	"A0796": {
+		"message": "Hide this banner for good. The player's Chat settings can show it again"
+	},
+	"F0797": {
+		"message": "Hide Bonus Round banner"
+	},
+	"A0798": {
+		"message": "Hides the box above Twitch's chat with gift sub offers, top gifters and goals"
+	},
+	"J0799": {
+		"message": "Watching"
+	},
+	"J0800": {
+		"message": "What do you want to watch?"
+	},
+	"F0801": {
+		"message": "Settings"
+	},
+	"J0802": {
+		"message": "Open OmniPlayer"
+	},
+	"J0803": {
+		"message": "Start automatically on live channels"
+	},
+	"J1500": {
+		"message": "Start watching"
+	},
+	"F1501": {
+		"message": "<p>On Twitch.tv, OmniPlayer opens by itself when you open a live channel. A left click on the OmniPlayer button at the top of Twitch.tv also opens it. On a page without a channel it shows your followed channels. A right click on that button has <b>Start automatically</b> and the settings.</p><p>On Kick, YouTube and TikTok, open a live channel and click OmniPlayer in the browser's toolbar.</p><p>You can also type a Twitch name, or paste a link from any of the four sites, in the <b>Following</b> menu.</p>"
+	},
+	"J1501": {
+		"message": "Following and alerts"
+	},
+	"F1502": {
+		"message": "<p>The purple <b>Following</b> button at the top lists your followed channels that are live on Twitch, Kick, YouTube and TikTok. Log in on each site in this browser to see its channels. The channel you are watching is always first.</p><p>Click the bell next to a channel to be told when it goes live. The browser has to be open for that.</p>"
+	},
+	"J1502": {
+		"message": "Several streams at once"
+	},
+	"F1503": {
+		"message": "<p>Click the split button next to a channel in the <b>Following</b> menu to watch it beside the current one, up to four streams. The <b>×</b> at the top of a stream closes it. The tabs above the chat choose whose chat you see.</p>"
+	},
+	"J1503": {
+		"message": "Chat"
+	},
+	"F1504": {
+		"message": "<p>The bottom bar has buttons to hide the chat and to float it over the video. You can move and resize the floating chat and make it see-through.</p><p>In Settings, under <b>Chat</b>, you can change its place, its dark theme, BetterTTV and 7TV emotes, automatic claiming of channel points, and whether you can read deleted messages by clicking them. You can also hide the Bonus Round banner there.</p>"
+	},
+	"J1504": {
+		"message": "Ads and quality"
+	},
+	"F1505": {
+		"message": "<p>During Twitch ads the picture drops to a lower quality without the ad, and goes back when the ad is over. YouTube streams play in YouTube's own player, with its ads.</p><p>Encrypted streams open in Twitch's own player. 1440p on Twitch usually needs you to be logged in.</p><p>For less delay, choose <b>Good</b> under Settings, <b>Connection quality</b>. If the picture often stops, choose <b>Bad</b>. Red scissors at the top right mean that a few seconds were skipped to catch up.</p>"
+	},
+	"J1505": {
+		"message": "Good to know"
+	},
+	"F1506": {
+		"message": "<p>Next to the stream's time are the sleep timer and the audio-only button. When a Twitch or Kick streamer raids or hosts someone, OmniPlayer asks if you want to follow. Settings, <b>Playback</b>, can do it automatically or never.</p><p>When a stream ends, leave the page open: it plays again when the stream comes back.</p>"
+	},
+	"J1506": {
+		"message": "Keyboard"
+	},
+	"F1507": {
+		"message": "<ul><li><kbd>Space</kbd> stop and start. After stopping, <kbd>J</kbd> and <kbd>L</kbd> go back and forward in the last seconds.<li><kbd>F</kbd> full screen, <kbd>Shift</kbd>+<kbd>Enter</kbd> picture-in-picture.<li><kbd>M</kbd> mute, <kbd>↑</kbd> and <kbd>↓</kbd> volume.<li><kbd>C</kbd> chat, <kbd>V</kbd> settings, <kbd>X</kbd> menu, <kbd>I</kbd> channel, <kbd>S</kbd> statistics.<li><kbd>Alt</kbd>+<kbd>X</kbd> make a clip on Twitch.<li><kbd>Esc</kbd> hide the menus.</ul>"
+	},
+	"J1507": {
+		"message": "If something does not work"
+	},
+	"F1508": {
+		"message": "<p>Reload the page first. If the chat stays empty, allow third-party cookies for that site in the browser's settings, and turn off ad blockers, Privacy Badger and VPNs for a moment to see if one of them is the cause.</p><p>If a list or the chat says that you are logged out, log in on the site itself in this browser.</p><p>For any other problem, <b>Save a debug report</b> in this menu makes a file that shows what went wrong.</p><p>OmniPlayer is based on the open-source Alternate Player for Twitch.tv by Alexander Choporov (CoolCmd). It is not affiliated with Twitch, Kick, YouTube or TikTok.</p>"
+	},
+	"F0804": {
+		"message": "Icon colors"
+	},
+	"A0805": {
+		"message": "Use these colors for the OmniPlayer icon in the toolbar, on Twitch.tv and in the tab"
+	},
+	"F0806": {
+		"message": "Your own icon colors"
+	},
+	"A0807": {
+		"message": "Background"
+	},
+	"A0808": {
+		"message": "Letters and edge"
+	},
+	"J0809": {
+		"message": "Support OmniPlayer and suggest a feature"
+	},
+	"A0810": {
+		"message": "Opens Ko-fi in a new tab. You can write your idea in the message with your tip."
+	}
+}

@@ -1,0 +1,28 @@
+html,body{margin:0;height:100%;background:#000;overflow:hidden}
+#split{display:flex;height:100%}
+.pane{box-sizing:border-box;width:100%;height:100%;min-width:0;min-height:0;border:0;outline:2px solid transparent;outline-offset:-2px;transition:outline-color .2s}
+.pane.chat-owner{outline-color:rgba(145,71,255,.7)}
+#panes{flex:1;min-width:0;display:grid;gap:1px;background:#222;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr);grid-template-rows:minmax(0,1fr)}
+.stacked #panes{grid-auto-flow:row;grid-auto-rows:minmax(0,1fr);grid-template:none/minmax(0,1fr)}
+.grid #panes{grid-auto-flow:row;grid-template:repeat(2,minmax(0,1fr))/repeat(2,minmax(0,1fr))}
+.grid #panes[data-count="3"]{grid-template-columns:minmax(0,2fr) minmax(0,1fr)}
+.grid #panes[data-count="3"] .pane:first-child{grid-row:span 2}
+body:not(.many) #layout-grid{display:none}
+#chat-column{flex:none;width:340px;height:100%;border-left:1px solid #222;background:#18181b;display:flex;flex-direction:column}
+#chats{flex:1;min-height:0}
+#chats iframe{display:none;width:100%;height:100%;border:0}
+#chats iframe.active{display:block}
+#chat-tabs{flex:none;display:flex;gap:2px;padding:4px 4px 0;border-bottom:2px solid #9147ff}
+#chat-tabs button{flex:1 1 0;min-width:0;padding:6px 4px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;border:0;border-radius:4px 4px 0 0;font:bold 12px Arial,Helvetica,sans-serif;color:#bbb;background:#26262c;cursor:pointer}
+#chat-tabs button:hover{color:#fff;background:#34343c}
+#chat-tabs button[aria-selected=true]{color:#fff;background:#9147ff}
+#toolbar{flex:none;display:flex;gap:4px;padding:4px;border-bottom:1px solid #222}
+#toolbar button{flex:1;padding:3px 4px;white-space:nowrap;border:0;border-radius:3px;font:12px Arial,Helvetica,sans-serif;color:#bbb;background:#26262c;cursor:pointer}
+#toolbar button:hover{color:#fff;background:#34343c}
+#toolbar button:disabled{opacity:.4;cursor:default}
+#toolbar button.active{color:#fff;background:rgba(145,71,255,.55)}
+body.chat-hidden #chats,body.chat-hidden #chat-tabs{display:none}
+body.chat-hidden #chat-column{width:auto}
+body.chat-hidden #toolbar{flex-direction:column;border-bottom:0}
+body.chat-hidden .pane.chat-owner{outline-color:transparent}
+body.chat-hidden #toolbar .label{display:none}
