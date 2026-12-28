@@ -20,8 +20,13 @@ It cannot play streams protected with DRM. Those are left to Twitch's own player
 
 ## Install
 
-Get the files from [Releases](https://github.com/MisguidedFaun/OmniPlayer/releases). To build the extension
-yourself, download this code, run `python3 build.py`, and look in the new `dist` folder.
+| For | Download |
+| --- | --- |
+| Chrome, Edge, Brave | [OmniPlayer 1.5.0](https://github.com/MisguidedFaun/OmniPlayer/raw/main/downloads/omniplayer-chrome-1.5.0.zip) |
+| Android, Twitch only | [OmniPlayer 0.2.2](https://github.com/MisguidedFaun/OmniPlayer/raw/main/downloads/omniplayer-android-0.2.2.apk) |
+| Firefox | Coming here when Mozilla has signed version 1.5.0 |
+
+To build the extension yourself, download this code, run `python3 build.py`, and look in the new `dist` folder.
 
 **Firefox** (140 or newer)
 - With a signed `.xpi` file: open it in Firefox and confirm. It stays installed.
@@ -29,14 +34,14 @@ yourself, download this code, run `python3 build.py`, and look in the new `dist`
   **Load Temporary Add-on** and choose the zip. Firefox removes it when it closes.
 
 **Chrome** (116 or newer; also Edge, Brave and other Chromium browsers)
-1. Unzip `omniplayer-chrome-<version>.zip` into a folder you will keep.
+1. Unzip the download into a folder you will keep.
 2. Open `chrome://extensions` and turn on **Developer mode**.
 3. Click **Load unpacked** and choose the folder.
 
 Turn off the original Alternate Player first, because both take over Twitch channel pages.
 
 **Android** (8.0 or newer, Twitch only)
-1. Download `omniplayer-android-<version>.apk` on the phone and open it.
+1. Open the download on the phone.
 2. If Android asks, allow your browser to install apps, then tap **Install**.
 
 ## Use
