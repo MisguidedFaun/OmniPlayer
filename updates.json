@@ -1,0 +1,18 @@
+{
+	"addons": {
+		"altplay-for-twitch@altplay.invalid": {
+			"updates": [
+				{
+					"version": "1.5.0",
+					"update_link": "https://raw.githubusercontent.com/MisguidedFaun/OmniPlayer/main/downloads/omniplayer-firefox-1.5.0.xpi",
+					"update_hash": "sha256:fe8e695822c0bc797d903625f7bfb862249163b0ba416fcefde3fdc834522e1c",
+					"applications": {
+						"gecko": {
+							"strict_min_version": "140.0"
+						}
+					}
+				}
+			]
+		}
+	}
+}
