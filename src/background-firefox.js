@@ -62,7 +62,7 @@ for (const option of Object.keys(chrome.webRequest.OnHeadersReceivedOptions)) {
 
 const ourOrigin = chrome.runtime.getURL('');
 
-//! Removes HTTP response headers that prevent the document from loading into <iframe>.
+//! Removes what prevents the document from loading into <iframe>: X-Frame-Options and the frame-ancestors directive.
 chrome.webRequest.onHeadersReceived.addListener(response => {
 	if (response.frameId <= 0) {
 		return;
@@ -80,9 +80,20 @@ chrome.webRequest.onHeadersReceived.addListener(response => {
 		}
 	}
 	return {
-		responseHeaders: response.responseHeaders.filter(({name, value}) => {
-			const headerName = name.toLowerCase();
-			return headerName !== 'x-frame-options' && (headerName !== 'content-security-policy' || !value.toLowerCase().includes('frame-ancestors'));
+		responseHeaders: response.responseHeaders.flatMap(header => {
+			const headerName = header.name.toLowerCase();
+			if (headerName === 'x-frame-options') {
+				return [];
+			}
+			if (headerName !== 'content-security-policy' || typeof header.value != 'string') {
+				return [ header ];
+			}
+			// The rest of the page's policy stays in force. A comma separates policies, a semicolon directives.
+			const value = header.value.split(',').map(policy => policy.split(';').filter(directive => directive.trim() && !/^\s*frame-ancestors(\s|$)/i.test(directive)).join(';')).filter(Boolean).join(',');
+			return value ? [ {
+				name: header.name,
+				value
+			} ] : [];
 		})
 	};
 }, {
@@ -193,4 +204,12 @@ browser.storage.onChanged.addListener((changes, area) => {
 		alertsRun(backupRestore).catch(() => {});
 	}
 	alertsRun(backupWrite).catch(() => {});
+});
+
+// Firefox closes the add-on's tabs when it updates the add-on. With this listener, an update waits for reload(),
+// or for the next start of Firefox, so a stream that is being watched keeps playing.
+chrome.runtime.onUpdateAvailable.addListener(() => {
+	if (chrome.extension.getViews({ type: 'tab' }).length === 0) {
+		chrome.runtime.reload();
+	}
 });

@@ -63,7 +63,8 @@ MANIFESTS = {
         'manifest_version': 2, **COMMON,
         'browser_specific_settings': {'gecko': {
             'id': 'altplay-for-twitch@altplay.invalid', 'strict_min_version': '140.0',
-            'data_collection_permissions': {'required': ['none']}}},
+            # Sent only to the site being watched: the viewer's sign-in there, and the channels they open.
+            'data_collection_permissions': {'required': ['authenticationInfo', 'browsingActivity']}}},
         'icons': PNG,
         'browser_action': ACTION,
         'permissions': ['storage', 'cookies', 'webRequest', 'webRequestBlocking', 'clipboardWrite', 'alarms',

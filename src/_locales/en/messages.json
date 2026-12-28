@@ -1008,5 +1008,8 @@
 	},
 	"A0810": {
 		"message": "Opens Ko-fi in a new tab. You can write your idea in the message with your tip."
+	},
+	"F0811": {
+		"message": "Support OmniPlayer"
 	}
 }

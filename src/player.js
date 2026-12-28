@@ -2263,8 +2263,6 @@ const m_Seekbar = (() => {
 })();
 
 const m_News = (() => {
-	// The maintainer's Ko-fi page.
-	const URL_SUPPORT = 'https://ko-fi.com/misguidedfaun';
 	function createLinkSupport() {
 		const elLink = document.createElement('a');
 		elLink.className = 'support';
@@ -2359,6 +2357,7 @@ const m_News = (() => {
 		checkSupportCurrentVersionExtension();
 		if (URL_SUPPORT) {
 			NodeById('support').append(createLinkSupport());
+			NodeById('opensupport').href = URL_SUPPORT;
 		}
 	}
 	return {

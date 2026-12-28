@@ -267,6 +267,8 @@ function handleClickMenu(oEvent) {
 	document.getElementById('tw5-menu').hidden = true;
 	if (elItem.dataset.tw5 === 'settings') {
 		setUrlPage('#settings');
+	} else if (elItem.dataset.tw5 === 'support') {
+		window.open(URL_SUPPORT, '_blank', 'noreferrer');
 	} else {
 		handleStartOurPlayer(oEvent);
 	}
@@ -319,6 +321,7 @@ function insertOurButton() {
 			<button type="button" role="menuitem" data-tw5="open"></button>
 			<button type="button" role="menuitemcheckbox" data-tw5="auto"></button>
 			<button type="button" role="menuitem" data-tw5="settings"></button>
+			<button type="button" role="menuitem" data-tw5="support"></button>
 		</div>
 		<style>
 			.tw5-autoredirection
@@ -454,7 +457,7 @@ function insertOurButton() {
 	btn.addEventListener('click', handleStartOurPlayer);
 	btn.addEventListener('contextmenu', handleOpenMenu);
 	const elMenu = document.getElementById('tw5-menu');
-	for (const [sItem, sMessage] of [ [ 'open', 'J0802' ], [ 'auto', 'J0803' ], [ 'settings', 'F0801' ] ]) {
+	for (const [sItem, sMessage] of [ [ 'open', 'J0802' ], [ 'auto', 'J0803' ], [ 'settings', 'F0801' ], [ 'support', 'F0811' ] ]) {
 		elMenu.querySelector(`[data-tw5="${sItem}"]`).textContent = m_i18n.GetMessage(sMessage);
 	}
 	elMenu.addEventListener('click', handleClickMenu);

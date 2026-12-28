@@ -4,6 +4,9 @@ const IS_CONTENT_SCRIPT = !document.currentScript;
 
 const URL_NOT_REDIRECT = 'twitch5=0';
 
+// The maintainer's Ko-fi page.
+const URL_SUPPORT = 'https://ko-fi.com/misguidedfaun';
+
 const LEFT_BUTTON = 0;
 
 const AVG_BUTTON = 1;

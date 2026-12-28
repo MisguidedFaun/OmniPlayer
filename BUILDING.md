@@ -18,5 +18,5 @@ These steps create an exact copy of the uploaded Firefox add-on, OmniPlayer. Its
 
 ## Files that are not plain source
 
-- `src/lib/mpegts.js` is the minified release of mpegts.js 1.8.2 from npm (`package/dist/mpegts.js`), unchanged except that its source map comment is removed. Source: <https://github.com/xqq/mpegts.js>
+- `src/lib/mpegts.js` is the unmodified minified release of mpegts.js 1.8.2 from npm (`package/dist/mpegts.js`). Source: <https://github.com/xqq/mpegts.js>
 - `src/wasm.wasm` is compiled from `src/sources/wasm.wat`. The build uses the compiled file as it is. To check it, install WABT 1.0.39 from <https://github.com/WebAssembly/wabt/releases> and run `wat2wasm src/sources/wasm.wat --output check.wasm`. The result is identical to `src/wasm.wasm`.

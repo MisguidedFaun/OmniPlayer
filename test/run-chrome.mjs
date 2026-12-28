@@ -188,6 +188,8 @@ const jobs = {
 		await p.mouse.move(420, 380); await p.locator('[data-wnd-flip=mainmenu]').click(); await sleep(600);
 		b = await box(); check(b.open && b.b > 660 && b.r > 880, 'menu: the button opens it in its place', JSON.stringify(b));
 		await p.mouse.click(200, 600); await sleep(400); await right(400, 100); await p.locator('#opensettings').click(); await sleep(500); check(await p.locator('#prefs').isVisible() && !(await box()).open, 'menu: opens the settings');
+		await right(400, 100); if (SHOTS) await p.screenshot({ path: `${SHOTS}/menusupport.png` });
+		const [k, q] = await Promise.all([ctx.waitForEvent('page'), ctx.waitForEvent('request', r => r.url().includes('ko-fi')), p.locator('#opensupport').click()]); await sleep(500); check(q.url() === 'https://ko-fi.com/misguidedfaun' && !q.headers().referer, 'menu: opens the support page', q.url()); check(!(await box()).open, 'menu: closes after it'); await k.close();
 		check(!p.errors.length, 'menu: no errors', p.errors.join()); await p.close();
 	},
 	async offline() {
@@ -272,6 +274,7 @@ const jobs = {
 		await p.click('#tw5-autoredirection', { button: 'right' }); check(await p.locator('#tw5-menu').isVisible() && await auto() === 'true', 'home: right click opens a menu'); if (SHOTS) await p.screenshot({ path: `${SHOTS}/homemenu.png` });
 		await p.click('#tw5-menu [data-tw5=auto]'); check(await auto() === 'false' && await p.locator('#tw5-autoredirection.tw5-forbidden').count() === 1, 'home: menu switches auto start'); await p.click('#tw5-menu [data-tw5=auto]'); await sleep(300);
 		await p.keyboard.press('Escape'); check(await p.locator('#tw5-menu').isHidden(), 'home: Esc closes the menu');
+		await p.click('#tw5-autoredirection', { button: 'right' }); const [k, q] = await Promise.all([ctx.waitForEvent('page'), ctx.waitForEvent('request', r => r.url().includes('ko-fi')), p.click('#tw5-menu [data-tw5=support]')]); await sleep(500); check(q.url() === 'https://ko-fi.com/misguidedfaun' && !q.headers().referer && await p.locator('#tw5-menu').isHidden(), 'home: menu opens the support page', q.url()); await k.close();
 		await p.click('#tw5-autoredirection', { button: 'right' }); await p.click('#tw5-menu [data-tw5=settings]'); await sleep(3500);
 		check(p.url().endsWith('player.html#settings') && await p.locator('#prefs').isVisible(), 'home: menu opens the settings', p.url()); if (SHOTS) await p.screenshot({ path: `${SHOTS}/homeprefs.png` });
 		check(!p.errors.length, 'home: no errors', p.errors.join()); await p.close();

@@ -23,7 +23,7 @@ It cannot play streams protected with DRM. Those are left to Twitch's own player
 | For | Download |
 | --- | --- |
 | Firefox | [OmniPlayer 1.5.0](https://github.com/MisguidedFaun/OmniPlayer/raw/main/downloads/omniplayer-firefox-1.5.0.xpi), signed by Mozilla |
-| Chrome, Edge, Brave | [OmniPlayer 1.5.0](https://github.com/MisguidedFaun/OmniPlayer/raw/main/downloads/omniplayer-chrome-1.5.0.zip) |
+| Chrome, Edge, Brave | [OmniPlayer 1.6.0](https://github.com/MisguidedFaun/OmniPlayer/raw/main/downloads/omniplayer-chrome-1.6.0.zip) |
 | Android, Twitch only | [OmniPlayer 0.2.2](https://github.com/MisguidedFaun/OmniPlayer/raw/main/downloads/omniplayer-android-0.2.2.apk) |
 
 To build the extension yourself, download this code, run `python3 build.py`, and look in the new `dist` folder.
@@ -32,7 +32,8 @@ To build the extension yourself, download this code, run `python3 build.py`, and
 1. Download the `.xpi` file.
 2. Drag it from your downloads folder into a Firefox window, then click **Add**.
 
-New versions do not install by themselves: download the next one here and add it the same way. Your settings stay.
+New versions come from Mozilla by themselves once OmniPlayer is listed on Mozilla's add-on site. Until then, download the
+next one here and add it the same way. Your settings stay.
 
 **Chrome** (116 or newer; also Edge, Brave and other Chromium browsers)
 1. Unzip the download into a folder you will keep.
@@ -97,10 +98,11 @@ this can stop working and need an update.
 - TikTok Live: same ways to open it, played by OmniPlayer itself, with qualities, audio only, split view, sleep timer and live alerts. The chat is TikTok's own page with everything but the chat hidden. Followed live channels are listed if you are signed in on tiktok.com. H.265 qualities appear only where the browser can play them.
 - Raids on Twitch and hosts on Kick: a box asks whether to watch the other channel. The Playback settings can make the player follow by itself, or always stay. The player listens for them on `hermes.twitch.tv`, or on the Pusher service that Kick uses.
 - A stream that is offline gets its own screen, with the channel's name and buttons to be notified when it is live and to see who is live. The stream plays again by itself when it comes back.
-- The right-click menu opens at the pointer, and has Settings.
+- The right-click menu opens at the pointer, and has Settings and a link to support OmniPlayer. So does the menu of the OmniPlayer button on Twitch's pages.
+- Firefox: an update of the add-on waits while the player is open, so it does not stop a stream.
 - An X on the blue Bonus Round box above Twitch's chat hides it for good. "Hide Bonus Round banner" in the Chat settings shows it again.
 - The channel being watched is first in the Following list, marked "Watching".
-- The OmniPlayer button on Twitch pages without a channel, such as the main page, opens the player with the Following list. A right click on it opens a small menu with Settings.
+- The OmniPlayer button on Twitch pages without a channel, such as the main page, opens the player with the Following list. A right click on it opens a small menu.
 - The icon's colors can be chosen under Settings, Colors.
 - Firefox: a copy of the settings and live alerts is kept in cookies of `omniplayer.invalid`, a host that does not exist, because Firefox erases the storage of a temporary add-on when it closes. They come back when the add-on is loaded again, unless Firefox is set to clear cookies.
 - Toolbar button. Statistics tooltips are in English. The Russian translation is removed.
