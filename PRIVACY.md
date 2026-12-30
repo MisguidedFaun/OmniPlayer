@@ -17,7 +17,7 @@ These connections are encrypted (HTTPS or WSS). Each service handles the data un
 
 ## What is stored on your computer
 
-- Your settings, the channels you chose for live alerts, and emote lists, in the browser's storage for the extension. In versions after 1.6.0, also your sound settings for each channel, with the channel's name, and, in Chrome, that you agreed to the privacy notice.
+- Your settings, the channels you chose for live alerts, and emote lists, in the browser's storage for the extension. In versions after 1.6.0, also your sound settings for each channel, with the channel's name, and, in Chrome, whether you chose "Agree and watch" or "Not now" in the privacy notice.
 - A temporary token that Twitch gives your browser, in a cookie on twitch.tv, so that the Follow button works. It lasts at most a day.
 - In Firefox, a copy of your settings and live alerts in cookies for `omniplayer.invalid`, an address that does not exist, so no one receives them.
 - An error report, as a file, only if you choose to save one. It is not sent to anyone.
