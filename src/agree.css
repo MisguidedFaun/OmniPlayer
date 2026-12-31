@@ -1,0 +1,16 @@
+/* In the Subtle look of the player. */
+:root{color-scheme:dark}
+body{box-sizing:border-box;display:flex;min-height:100vh;margin:0;padding:1rem;color:#fff;background:radial-gradient(circle at 50% 40%,#15354a,#081a2b 70%);font:500 1rem/1.5 Roboto,"Segoe UI","Liberation Sans",Arial,sans-serif}
+body[hidden]{display:none}
+main{box-sizing:border-box;width:36rem;max-width:100%;margin:auto;padding:1.6rem 2rem;border-left:.125rem solid #ffd862;background:linear-gradient(135deg,#2c2a22,#17181f 45%);box-shadow:0 .5rem 2rem #000a;clip-path:polygon(0 0,calc(100% - .8rem) 0,100% .8rem,100% 100%,.8rem 100%,0 calc(100% - .8rem))}
+h1{margin:0 0 .8rem;font-size:1.45rem;text-align:center}
+p,ul{margin:.8rem 0}
+ul{padding-left:1.2rem}
+li+li{margin-top:.5rem}
+span,p{color:#e2e0ea}
+.buttons{display:flex;flex-wrap:wrap;gap:.7rem;justify-content:center;margin:1.2rem 0 .8rem}
+button{padding:.6rem 1.2rem;border:.0625rem solid #7f7146;color:#fff;background:#22222b;font:inherit;font-weight:700;cursor:pointer}
+#agree{border-color:#a678ff;background:#772ce8}
+button:hover{filter:brightness(1.2)}
+:focus-visible{outline:.125rem solid #ffd862;outline-offset:.125rem}
+a{display:block;width:max-content;margin:auto;color:#cfcbd8}

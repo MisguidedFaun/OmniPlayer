@@ -185,8 +185,20 @@ const m_Kick = (() => {
 		}
 		return aoLive;
 	}
+	// The address of the recording of the stream that was live at this time, from that place, '' if there is none.
+	// A stream that is still live is among them.
+	async function getUrlRecordsAt(nTime) {
+		const aoVideos = await load(`v2/channels/${getSlug()}/videos`);
+		const oVideo = (Array.isArray(aoVideos) ? aoVideos : []).find(oVideo => {
+			const nStart = parseTime(oVideo.start_time);
+			return nStart <= nTime && (oVideo.is_live || nTime <= nStart + oVideo.duration + 6e4);
+		});
+		const sId = chain(oVideo, 'video', 'uuid');
+		return IsNonEmptyString(sId) ? `${GetUrlChannel()}/videos/${encodeURIComponent(sId)}?t=${Math.floor((nTime - parseTime(oVideo.start_time)) / 1e3)}` : '';
+	}
 	return {
 		getFollowedLive,
+		getUrlRecordsAt,
 		getCodeChannel: () => _sCodeChannel,
 		GetUrlPanelChat,
 		GetAbsoluteUrlListVariants,
@@ -194,7 +206,7 @@ const m_Kick = (() => {
 		checkAvailabilityUrl: sUrl => m_TwitchSite.checkAvailabilityUrl(sUrl),
 		BeginCollectMetadataBroadcast,
 		FinishCollectMetadataBroadcast,
-		// Kick puts no ads in its streams, and has no clips or recordings that the player could open.
+		// Kick puts no ads in its streams, and has no clips that the player could open. For recordings see getUrlRecordsAt.
 		isAdSegment: () => false,
 		ChangeSubscriptionViewerByChannel() {},
 		GetUrlRecordsForCurrentPosition: () => '',

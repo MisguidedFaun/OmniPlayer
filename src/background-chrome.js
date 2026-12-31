@@ -1,6 +1,6 @@
 'use strict';
 
-importScripts('sites.js', 'icon.js', 'background-common.js');
+importScripts('agreed.js', 'sites.js', 'icon.js', 'background-common.js');
 
 // Chrome (Manifest V3) has no blocking webRequest, so the header changes that
 // background-firefox.js does in code are declarative rules here. They apply only to requests

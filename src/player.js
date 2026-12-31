@@ -1625,13 +1625,16 @@ const m_Menu = (() => {
 	NodeById('eye').addEventListener('contextmenu', oEvent => {
 		oEvent.preventDefault();
 		if (oEvent.button === RIGHT_BUTTON) {
-			// The menu is already open: it moves to the pointer.
-			m_Window.doOpen('mainmenu');
-			placeAtPointer(oEvent);
+			m_Clicks.act(m_Settings.Get('nClickRight'), oEvent);
 		} else {
 			m_Window.flip('mainmenu');
 		}
 	});
+	function openAtPointer(oEvent) {
+		// The menu is already open: it moves to the pointer.
+		m_Window.doOpen('mainmenu');
+		placeAtPointer(oEvent);
+	}
 	// Like a browser's own menu: the corner at the pointer, on the side where there is room.
 	function placeAtPointer({clientX, clientY}) {
 		const elMenu = NodeById('mainmenu');
@@ -1654,7 +1657,92 @@ const m_Menu = (() => {
 		}
 	});
 	return {
-		setAvailabilityItem
+		setAvailabilityItem,
+		openAtPointer
+	};
+})();
+
+// The viewer chooses what the mouse buttons do on the video.
+const m_Clicks = (() => {
+	// If a double click does something else, a single left click waits this long to see that it stays single.
+	const WAIT_FOR_DOUBLE = 250;
+	let _nTimer = 0;
+	function getMiddle() {
+		const nAction = m_Settings.Get('nClickMiddle');
+		if (nAction !== CLICK_AS_WHEEL) {
+			return nAction;
+		}
+		return m_Settings.Get('bChangeVolumeWheel') ? CLICK_MUTE : CLICK_NOTHING;
+	}
+	function act(nAction, oEvent) {
+		switch (nAction) {
+		  case CLICK_PAUSE:
+			m_Control.ToggleViewBroadcast();
+			m_AutoHide.Show();
+			break;
+
+		  case CLICK_MUTE:
+			m_Control.toggleMute();
+			break;
+
+		  case CLICK_FULLSCREEN:
+			m_FullscreenMode.Toggle();
+			break;
+
+		  case CLICK_MENU:
+			m_Menu.openAtPointer(oEvent);
+			break;
+
+		  case CLICK_CHAT:
+			m_Chat.ToggleStatePanel();
+		}
+	}
+	const handleLeft = AddHandlerExceptions(oEvent => {
+		clearTimeout(_nTimer);
+		const nAction = m_Settings.Get('nClickLeft');
+		const nDouble = m_Settings.Get('nClickDouble');
+		// A tap on a touch screen only shows the bars. A click beside an open window only closes the window.
+		if (nAction === CLICK_NOTHING || oEvent.detail > 1 && nDouble !== CLICK_NOTHING || oEvent.pointerType === 'touch' || document.body.hasAttribute('data-wnd-opened')) {
+			return;
+		}
+		if (nDouble === CLICK_NOTHING || nDouble === nAction) {
+			act(nAction, oEvent);
+		} else {
+			_nTimer = setTimeout(AddHandlerExceptions(() => act(nAction, oEvent)), WAIT_FOR_DOUBLE);
+		}
+	});
+	const handleDouble = AddHandlerExceptions(oEvent => {
+		if (oEvent.button !== LEFT_BUTTON) {
+			return;
+		}
+		oEvent.preventDefault();
+		const nAction = m_Settings.Get('nClickDouble');
+		// If both do the same, the first of the two clicks has done it.
+		if (nAction !== m_Settings.Get('nClickLeft')) {
+			act(nAction, oEvent);
+		}
+	});
+	const handleChange = AddHandlerExceptions(({target}) => {
+		m_Settings.Change(target.id, Number(target.value));
+	});
+	function update() {
+		NodeById('nClickLeft').value = m_Settings.Get('nClickLeft');
+		NodeById('nClickDouble').value = m_Settings.Get('nClickDouble');
+		NodeById('nClickMiddle').value = getMiddle();
+		NodeById('nClickRight').value = m_Settings.Get('nClickRight');
+	}
+	function start() {
+		NodeById('eye').addEventListener('click', handleLeft);
+		NodeById('eye').addEventListener('dblclick', handleDouble);
+		for (const sId of [ 'nClickLeft', 'nClickDouble', 'nClickMiddle', 'nClickRight' ]) {
+			NodeById(sId).addEventListener('change', handleChange);
+		}
+	}
+	return {
+		act,
+		getMiddle,
+		start,
+		update
 	};
 })();
 
@@ -1760,12 +1848,6 @@ const m_FullscreenMode = (() => {
 	const HandleChangeMode = AddHandlerExceptions(() => {
 		m_Event.PostEvent('fullscreenmode-changed', Update());
 	});
-	const HandleDoubleClick = AddHandlerExceptions(oEvent => {
-		if (oEvent.button === LEFT_BUTTON) {
-			oEvent.preventDefault();
-			Toggle();
-		}
-	});
 	function GetElement() {
 		return NodeById('playerandchat');
 	}
@@ -1801,7 +1883,6 @@ const m_FullscreenMode = (() => {
 		Enable() || TurnOff();
 	}
 	document.addEventListener(_sFullscreenchange, HandleChangeMode);
-	NodeById('eye').addEventListener('dblclick', HandleDoubleClick);
 	Update();
 	return {
 		Enabled,
@@ -1879,15 +1960,39 @@ const m_Dragger = (() => {
 		this.nChangeX = 0;
 		this.nChangeY = 0;
 	}
+	// A window with data-dragger-empty is also dragged by any spot of it without text or something to click.
+	// Not by touch, which scrolls there.
+	function getWindowOfEmptySpot({target, pointerType, clientX, clientY}) {
+		const elWindow = pointerType === 'touch' ? null : target.closest('[data-dragger-empty]');
+		if (elWindow === null || target.closest('button,input,select,label,a')) {
+			return null;
+		}
+		const {left, top} = target.getBoundingClientRect();
+		if (clientX >= left + target.clientLeft + target.clientWidth || clientY >= top + target.clientTop + target.clientHeight) {
+			return null; // the scroll bar
+		}
+		const oRange = document.createRange();
+		for (const oNode of target.childNodes) {
+			if (oNode.nodeType === Node.TEXT_NODE) {
+				oRange.selectNodeContents(oNode);
+				for (const oRect of oRange.getClientRects()) {
+					if (clientX >= oRect.left && clientX <= oRect.right && clientY >= oRect.top && clientY <= oRect.bottom) {
+						return null;
+					}
+				}
+			}
+		}
+		return elWindow;
+	}
 	const HandlePointerDown = createHandlerEventsElement(oEvent => {
 		if (!Number.isNaN(_nIdPointer) || oEvent.button !== LEFT_BUTTON) {
 			return;
 		}
-		const elPressed = oEvent.target.closest('[data-dragger]');
+		const elPressed = oEvent.target.closest('[data-dragger]') || getWindowOfEmptySpot(oEvent);
 		if (elPressed === null) {
 			return;
 		}
-		const idDragging = elPressed.getAttribute('data-dragger');
+		const idDragging = elPressed.getAttribute('data-dragger') || elPressed.id;
 		_nIdPointer = oEvent.pointerId;
 		_oParams = new Params(elPressed, NodeById(idDragging));
 		_nTimeLastDrag = 0;
@@ -2072,6 +2177,7 @@ const m_MediaQuery = (() => {
 		Check(nHeightPlayer > 0);
 		elemPlayer.classList.toggle('shrinkmainmenu', nHeightPlayer <= 460);
 		elemPlayer.classList.toggle('shrinksettings', nHeightPlayer <= 412);
+		elemPlayer.classList.toggle('narrowsettings', elemPlayer.clientWidth * 100 / m_Settings.Get('nSizeInterface') <= 610);
 		const SIZE_FONT_MIN = 100;
 		const SIZE_FONT_MAX = 124;
 		const SIZE_FONT_STEP = 8;
@@ -2160,6 +2266,37 @@ const m_Look = (() => {
 		oStyle.setProperty('--nOpacity', nOpacity);
 		oStyle.setProperty('--nOpacityWindow', Limit(nOpacity, .85, 1));
 	}
+	const OWN_COLORS = 'J0123';
+	function applyLookSettings() {
+		for (const sLook of Object.keys(LOOKS)) {
+			document.body.classList.toggle(`look-${sLook}`, sLook === m_Settings.Get('sLookSettings'));
+		}
+		m_PixelIcons.set(m_Settings.Get('sLookSettings') === 'pixel');
+	}
+	function changeLookSettings({target}) {
+		m_Settings.Change('sLookSettings', target.value);
+		applyLookSettings();
+		// The colors that go with it, but never in place of those that the viewer chose.
+		if (m_Settings.Get('sPresetSelected_Look') !== OWN_COLORS) {
+			useColorsLook();
+		}
+	}
+	function useColorsLook() {
+		const elPresets = NodeById('preset-look');
+		elPresets.value = LOOKS[m_Settings.Get('sLookSettings')];
+		elPresets.dispatchEvent(new Event('change', {
+			bubbles: true
+		}));
+	}
+	function createListLooks() {
+		const elList = NodeById('look-prefs');
+		for (const [ sLook, sPreset ] of Object.entries(LOOKS)) {
+			elList.add(new Option(Text(sLook === 'subtle' ? 'J0831' : sPreset), sLook));
+		}
+		elList.value = m_Settings.Get('sLookSettings');
+		elList.addEventListener('change', AddHandlerExceptions(changeLookSettings));
+		NodeById('themecolors').addEventListener('click', AddHandlerExceptions(useColorsLook));
+	}
 	function ApplySizeInterface() {
 		document.documentElement.style.fontSize = `${16 * m_Settings.Get('nSizeInterface') / 100}px`;
 		m_MediaQuery.updateSlow();
@@ -2170,6 +2307,13 @@ const m_Look = (() => {
 		_oTransparency.AfterChange = UpdateStyles;
 		createPairsIcon();
 		updateIconTab();
+		// Before 1.7.0 was finished, the colors of another theme could be chosen.
+		if (m_Settings.Get('sPresetSelected_Look') !== OWN_COLORS) {
+			m_Settings.Change('sPresetSelected_Look', LOOKS[m_Settings.Get('sLookSettings')]);
+			NodeById('preset-look').value = LOOKS[m_Settings.Get('sLookSettings')];
+		}
+		applyLookSettings();
+		createListLooks();
 		document.addEventListener('input', HandleEntryColor);
 		document.addEventListener('change', HandleChangeColor);
 		m_Event.AddHandler('prefs-changedpreset-look', HandleChangePresetsLook);
@@ -2373,11 +2517,12 @@ const m_Control = (() => {
 	let _nState;
 	let _oStartPlayback, _oSizeBuffer, _oStretchBuffer, _oDurationReplay;
 	let _oIntervalAutoHide;
+	function toggleMute() {
+		SaveAndApplyVolume(!m_Settings.Get('bMute'));
+	}
 	function startChangeVolumeWheel() {
-		document.removeEventListener('pointerdown', handlePressWheel);
 		document.removeEventListener('wheel', handleRotationWheel);
 		if (m_Settings.Get('bChangeVolumeWheel')) {
-			document.addEventListener('pointerdown', handlePressWheel);
 			if (m_Settings.Get('nStepChangeVolumeWheel') !== 0) {
 				document.addEventListener('wheel', handleRotationWheel, {
 					passive: false
@@ -2388,7 +2533,7 @@ const m_Control = (() => {
 	const handlePressWheel = createHandlerEventsElement(oEvent => {
 		if (!(oEvent.button !== AVG_BUTTON || oEvent.shiftKey || oEvent.ctrlKey || oEvent.altKey || oEvent.metaKey || IsEventForLinks(oEvent))) {
 			oEvent.preventDefault();
-			SaveAndApplyVolume(!m_Settings.Get('bMute'));
+			m_Clicks.act(m_Clicks.getMiddle(), oEvent);
 		}
 	});
 	const handleRotationWheel = AddHandlerExceptions(oEvent => {
@@ -2404,7 +2549,7 @@ const m_Control = (() => {
 		NodeById('eye').classList.toggle('scale', m_Settings.Get('bScaleImage'));
 	}
 	function ApplyAnimationInterface() {
-		document.body.classList.toggle('animationinterface', m_Settings.Get('bAnimationInterface'));
+		document.body.classList.toggle('animationinterface', m_Settings.Get('bAnimationInterface') && !m_Slow.isOn());
 	}
 	function StopViewBroadcast() {
 		if (_nState === STATE_STOPPED || _nState === STATE_REPLAY) {
@@ -2437,14 +2582,6 @@ const m_Control = (() => {
 			m_Stats.CloseWindow();
 		} else {
 			m_Stats.OpenWindow();
-		}
-	}
-	function ToggleCheckColor(oEvent) {
-		if (document.body.classList.toggle('checkcolor')) {
-			document.body.classList.toggle('checkcolorbackground', !oEvent.shiftKey);
-			m_News.OpenHelp();
-		} else {
-			document.body.classList.remove('checkcolorbackground');
 		}
 	}
 	function CopyTextInClipboard(sText) {
@@ -2597,6 +2734,10 @@ const m_Control = (() => {
 			ApplyAnimationInterface();
 			break;
 
+		  case 'slowcomputer':
+			m_Slow.change(elClick.checked);
+			break;
+
 		  case 'darkchat':
 			m_Settings.Change('bDarkChat', elClick.checked);
 			m_Chat.ApplyUrl();
@@ -2682,10 +2823,6 @@ const m_Control = (() => {
 
 		  case 'resetsettings':
 			m_Settings.Reset();
-			break;
-
-		  case 'checkcolor':
-			ToggleCheckColor(oEvent);
 			break;
 
 		  case 'spectator-subscribe':
@@ -2952,7 +3089,9 @@ const m_Control = (() => {
 		document.querySelector(`input[name="followraid"][value="${m_Settings.Get('nFollowRaid')}"]`).checked = true;
 		NodeById('bttvemotes').checked = m_Settings.Get('bBttvEmotes');
 		NodeById('animationinterface').checked = m_Settings.Get('bAnimationInterface');
-		NodeById('changevolumewheel').value = m_Settings.Get('bChangeVolumeWheel') ? m_Settings.Get('nStepChangeVolumeWheel') : '';
+		m_Slow.apply();
+		NodeById('changevolumewheel').value = m_Settings.Get('bChangeVolumeWheel') && m_Settings.Get('nStepChangeVolumeWheel') || '';
+		m_Clicks.update();
 		const bAutoPlacement = m_Settings.Get('bAutoPlacementChat');
 		NodeById('autoplacementchat').checked = bAutoPlacement;
 		const selSide = document.querySelectorAll('.placementchat input');
@@ -3049,6 +3188,8 @@ const m_Control = (() => {
 		}
 	});
 	const HandleChangeVolumeWheel = AddHandlerExceptions(oEvent => {
+		// From now on the middle button no longer goes with the wheel.
+		m_Settings.Change('nClickMiddle', m_Clicks.getMiddle());
 		if (oEvent.target.value) {
 			m_Settings.Change('bChangeVolumeWheel', true);
 			m_Settings.Change('nStepChangeVolumeWheel', Number(oEvent.target.value));
@@ -3133,6 +3274,8 @@ const m_Control = (() => {
 		NodeById('speed').addEventListener('change', HandleChangeSpeedPlayback);
 		NodeById('variantbroadcast').addEventListener('change', HandleChangeVariantBroadcast);
 		NodeById('changevolumewheel').addEventListener('change', HandleChangeVolumeWheel);
+		document.addEventListener('pointerdown', handlePressWheel);
+		m_Clicks.start();
 		NodeById('urlchat').addEventListener('change', HandleChangeUrlChat);
 		NodeById('choicefileforimportsettings').addEventListener('change', HandleChoiceFileForImportSettings);
 		startChangeVolumeWheel();
@@ -3356,12 +3499,15 @@ const m_Control = (() => {
 		}
 	}
 	return {
+		ApplyAnimationInterface,
 		Start,
 		GetState,
 		ChangeState,
 		getSpeedReplay,
 		UpdateCountTracks,
-		StopViewBroadcast
+		StopViewBroadcast,
+		ToggleViewBroadcast,
+		toggleMute
 	};
 })();
 
@@ -3464,6 +3610,13 @@ const m_Chat = (() => {
 			ApplyStatePanel();
 		}
 	}
+	// A chat that is closed but still loaded, after the setting for it changed. In full screen it comes back, so it stays.
+	function applyClosed() {
+		if (m_Settings.Get('nStateChat') === CHAT_HIDDEN && m_Slow.getStateClosedChat() === CHAT_UNLOADED && !m_FullscreenMode.Enabled()) {
+			m_Settings.Change('nStateChat', CHAT_UNLOADED);
+			ApplyStatePanel();
+		}
+	}
 	function ToggleStatePanel() {
 		if (g_sSplitPane) {
 			postToSplit({
@@ -3479,7 +3632,7 @@ const m_Chat = (() => {
 			break;
 
 		  case CHAT_PANEL:
-			m_Settings.Change('nStateChat', bFullscreenMode ? CHAT_HIDDEN : m_Settings.Get('nStateClosedChat'), bFullscreenMode);
+			m_Settings.Change('nStateChat', bFullscreenMode ? CHAT_HIDDEN : m_Slow.getStateClosedChat(), bFullscreenMode);
 			break;
 
 		  default:
@@ -3718,7 +3871,7 @@ const m_Chat = (() => {
 			if (HandleChangeFullscreenMode.nStateInRegularMode === CHAT_PANEL) {
 				m_Settings.Change('nStateChat', CHAT_PANEL);
 				ApplyStatePanel();
-			} else if (m_Settings.Get('nStateChat') === CHAT_HIDDEN && m_Settings.Get('nStateClosedChat') === CHAT_UNLOADED) {
+			} else if (m_Settings.Get('nStateChat') === CHAT_HIDDEN && m_Slow.getStateClosedChat() === CHAT_UNLOADED) {
 				m_Settings.Change('nStateChat', CHAT_UNLOADED);
 				ApplyStatePanel();
 			}
@@ -3745,6 +3898,7 @@ const m_Chat = (() => {
 		ApplyPlacementPanel,
 		ApplyUrl,
 		SaveAndApplyStateClosedPanel,
+		applyClosed,
 		ToggleStatePanel,
 		ToggleFloating,
 		TogglePlacementPanel
@@ -4543,6 +4697,53 @@ function setAudioOnly(bAudioOnly) {
 	document.body.classList.toggle('audioonly', bAudioOnly);
 }
 
+// The switch "Slow computer" leaves the viewer's other settings as they are, and takes their place while it is on.
+const m_Slow = (() => {
+	const MAX_LINES = 720;
+	const isOn = () => m_Settings.Get('bSlowComputer');
+	function apply() {
+		const bOn = isOn();
+		document.body.classList.toggle('slowcomputer', bOn);
+		NodeById('slowcomputer').checked = bOn;
+		m_Control.ApplyAnimationInterface();
+		const elAnimation = NodeById('animationinterface');
+		elAnimation.disabled = bOn;
+		elAnimation.checked = !bOn && m_Settings.Get('bAnimationInterface');
+		for (const elState of document.querySelectorAll('input[name="stateclosedchat"]')) {
+			elState.disabled = bOn;
+			elState.checked = Number(elState.value) === getStateClosedChat();
+		}
+	}
+	function getStateClosedChat() {
+		return isOn() ? CHAT_UNLOADED : m_Settings.Get('nStateClosedChat');
+	}
+	// The best picture of at most 720 lines, unless another one was chosen while the switch is on. Undefined if there is no picture.
+	function selectVariant(aoVariants) {
+		const sChosen = m_Settings.Get('sTitleVariantSlow');
+		const aoVideo = aoVariants.filter(({sIdentifier}) => sIdentifier !== 'audio_only');
+		return aoVideo.find(({sIdentifier}) => sIdentifier === sChosen)
+			|| aoVideo.find(({sTitle, bH265}) => !bH265 && Number((sTitle.match(/^(\d+)p/) || [])[1]) <= MAX_LINES)
+			|| aoVideo[aoVideo.length - 1];
+	}
+	function change(bOn) {
+		m_Settings.Change('bSlowComputer', bOn);
+		m_Settings.Change('sTitleVariantSlow', 'CoolCmd');
+		apply();
+		m_Chat.applyClosed();
+		const nVariant = (m_Twitch.bEmbedded ? m_Twitch : m_List).reselect?.();
+		if (nVariant >= 0) {
+			NodeById('variantbroadcast').selectedIndex = nVariant;
+		}
+	}
+	return {
+		isOn,
+		apply,
+		change,
+		getStateClosedChat,
+		selectVariant
+	};
+})();
+
 const m_List = (() => {
 	const INTERVAL_UPDATE_LIST_WITH_ADS = 2e3;
 	const MIN_INTERVAL_UPDATE_LISTS = 500;
@@ -4574,6 +4775,10 @@ const m_List = (() => {
 			if (g_bAudioOnly) {
 				return;
 			}
+			if (m_Slow.isOn()) {
+				m_Settings.Change('sTitleVariantSlow', oVariant.sIdentifier);
+				return;
+			}
 			m_Settings.Change('sTitleVariant', oVariant.sIdentifier);
 			m_Settings.Change('nBitrateVariant', oVariant.nBitrate);
 		}
@@ -4584,6 +4789,8 @@ const m_List = (() => {
 			if (g_bAudioOnly) {
 				// The list is sorted, sound without video is last. If it is missing (during ads), the smallest video is.
 				oSelectedVariant = aoVariants[aoVariants.length - 1];
+			} else if (m_Slow.isOn()) {
+				oSelectedVariant = m_Slow.selectVariant(aoVariants);
 			} else if (sSavedId !== 'audio_only') {
 				oSelectedVariant = aoVariants.find(({sIdentifier}) => sIdentifier === sSavedId);
 			}
@@ -5299,6 +5506,9 @@ const m_List = (() => {
 	// Returns the index of the variant that will play, -1 if the list is not known yet.
 	function ToggleAudioOnly() {
 		setAudioOnly(!g_bAudioOnly);
+		return reselect();
+	}
+	function reselect() {
 		if (_oListsWithAds.oListVariants === null) {
 			return -1;
 		}
@@ -5334,7 +5544,8 @@ const m_List = (() => {
 		Start,
 		Stop,
 		ChangeVariantBroadcast,
-		ToggleAudioOnly
+		ToggleAudioOnly,
+		reselect
 	};
 })();
 
@@ -6521,6 +6732,61 @@ const m_TwitchSite = (() => {
 const g_sCodeInUrl = normalizeCode(new URLSearchParams(location.search.slice(1)).get('channel') || '');
 const m_Twitch = !g_sCodeInUrl ? m_NoChannel : g_sCodeInUrl.startsWith(KICK_PREFIX) ? m_Kick : g_sCodeInUrl.startsWith(YOUTUBE_PREFIX) ? m_YouTube : g_sCodeInUrl.startsWith(TIKTOK_PREFIX) ? m_TikTok : m_TwitchSite;
 
+// Lets the viewer drag the settings window and the help. The place is kept, but the window always stays inside the player,
+// also when the player is made smaller or a longer page of settings is opened.
+for (const [ sId, sRight, sBottom ] of [ [ 'prefs', 'nPrefsRight', 'nPrefsBottom' ], [ 'news', 'nNewsRight', 'nNewsBottom' ] ]) {
+	const _elWindow = NodeById(sId);
+	const _oResize = new ResizeObserver(AddHandlerExceptions(place));
+	let _bByBar = false;
+	function place() {
+		let nRight = m_Settings.Get(sRight);
+		let nBottom = m_Settings.Get(sBottom);
+		if (nRight === -1 || nBottom === -1) {
+			_elWindow.style.right = _elWindow.style.bottom = '';
+			return;
+		}
+		const {clientWidth, clientHeight} = _elWindow.offsetParent;
+		const nMargin = Number.parseFloat(getComputedStyle(_elWindow).marginRight) * 2;
+		nRight = Math.max(Math.min(nRight, clientWidth - _elWindow.offsetWidth - nMargin), 0);
+		nBottom = Math.max(Math.min(nBottom, clientHeight - _elWindow.offsetHeight - nMargin), 0);
+		_elWindow.style.right = `${nRight}px`;
+		_elWindow.style.bottom = `${nBottom}px`;
+	}
+	function save(nRight, nBottom) {
+		m_Settings.Change(sRight, nRight);
+		m_Settings.Change(sBottom, nBottom);
+		place();
+	}
+	m_Event.AddHandler(`dragger-drag-${sId}`, oParams => {
+		if (oParams.nStep === 1) {
+			_bByBar = oParams.elPressed !== _elWindow;
+			const oStyle = getComputedStyle(_elWindow);
+			oParams._nInitialRight = Number.parseFloat(oStyle.right);
+			oParams._nInitialBottom = Number.parseFloat(oStyle.bottom);
+		} else if (oParams.nStep === 2) {
+			const fix = n => Math.min(Math.max(Math.round(n), 0), 1e4);
+			save(fix(oParams._nInitialRight - oParams.nChangeX), fix(oParams._nInitialBottom - oParams.nChangeY));
+		} else if (_elWindow.style.right) {
+			// Where it really is, not where the pointer went.
+			save(Math.round(Number.parseFloat(_elWindow.style.right)), Math.round(Number.parseFloat(_elWindow.style.bottom)));
+		}
+	});
+	// While the bar is pressed, the interceptor is above it and gets the clicks.
+	m_Dragger.GetElementInterceptor().addEventListener('dblclick', AddHandlerExceptions(({currentTarget}) => {
+		if (currentTarget.getAttribute('data-dragger-evententryfor') === sId && _bByBar) {
+			save(-1, -1);
+		}
+	}));
+	m_Event.AddHandler(`wnd-opened-${sId}`, () => {
+		place();
+		_oResize.observe(_elWindow);
+		_oResize.observe(_elWindow.offsetParent);
+	});
+	m_Event.AddHandler(`wnd-closed-${sId}`, () => {
+		_oResize.disconnect();
+	});
+}
+
 // Sleep timer: stops the broadcast at the chosen time. The time is kept in the tab, so that it survives
 // a change of channel and all streams of split view, which are frames of one tab, share it.
 const m_Sleep = (() => {
@@ -6545,6 +6811,7 @@ const m_Sleep = (() => {
 			_nTimer = setInterval(AddHandlerExceptions(check), INTERVAL_CHECK);
 		}
 		show();
+		m_Event.PostEvent('sleep-changed');
 	}
 	function check() {
 		if (Date.now() < _nStopAt) {
@@ -6554,10 +6821,16 @@ const m_Sleep = (() => {
 		m_Log.Notice('[Sleep] Time is up');
 		apply(0);
 		if (!g_bWorkFinished) {
-			m_Control.StopViewBroadcast();
+			// The place in the recording is known only until the stream is stopped.
+			const sUrlRecords = m_Twitch.GetUrlRecordsForCurrentPosition();
+			let bStopped = m_Control.StopViewBroadcast();
 			const elVideo = NodeById('eye');
 			if (m_Control.GetState() === STATE_REPLAY && !elVideo.paused) {
 				m_Player.TogglePause();
+				bStopped = true;
+			}
+			if (bStopped) {
+				m_Event.PostEvent('sleep-stopped', sUrlRecords);
 			}
 		}
 	}
@@ -6602,7 +6875,10 @@ const m_Sleep = (() => {
 		}
 	}));
 	apply(read());
-	return {};
+	return {
+		set,
+		isOn: () => _nStopAt !== 0
+	};
 })();
 
 const m_Followed = (() => {
@@ -6730,12 +7006,13 @@ const m_Followed = (() => {
 		}));
 		return elBell;
 	}
-	function setAlert(sLogin, bOn) {
+	function setAlert(sLogin, bOn, bKnown = true) {
 		return new Promise(fnResolve => {
 			chrome.runtime.sendMessage({
 				sRequest: 'LiveAlert',
 				sLogin,
-				bOn
+				bOn,
+				bKnown
 			}, fnResolve);
 		});
 	}
@@ -6937,7 +7214,7 @@ const m_Followed = (() => {
 				refuse();
 				return;
 			}
-			setAlert(sCode, true).then(oReply => {
+			setAlert(sCode, true, false).then(oReply => {
 				if (oReply && oReply.bFound) {
 					elInput.value = '';
 				} else {

@@ -21,10 +21,17 @@ const id = new URL(sw.url()).host;
 const sleep = ms => new Promise(r => setTimeout(r, ms));
 let failed = 0;
 const check = (ok, name, info = '') => { console.log(`${ok ? 'ok  ' : 'FAIL'} ${name} ${info}`); failed += !ok; };
+// Listens to everything that the page's AudioContexts play: soundLevel() is in dB.
+const TAP = `(() => { window.soundTaps = 0; const C = window.AudioContext; let a; const c0 = AudioNode.prototype.connect, d0 = AudioNode.prototype.disconnect;
+	window.AudioContext = class extends C { constructor(...x) { super(...x); a = this.createAnalyser(); a.fftSize = 32768; c0.call(a, this.destination); window.soundTaps++; } };
+	AudioNode.prototype.connect = function (to, ...x) { return c0.call(this, a && to === this.context.destination && this !== a ? a : to, ...x); };
+	window.soundLevel = () => { if (!a) return -999; const b = new Float32Array(a.fftSize); a.getFloatTimeDomainData(b); return +(10 * Math.log10(b.reduce((s, v) => s + v * v, 1e-12) / b.length)).toFixed(1); };
+})()`;
 const only = process.argv.slice(2);
 const want = n => !only.length || only.includes(n);
 for (let i = 0; i < 20 && (await sw.evaluate(() => chrome.declarativeNetRequest.getDynamicRules())).length < 7; i++) await sleep(200);
-await sw.evaluate(() => chrome.storage.local.set({ nVersionSettings: 2, nRandomNum: .5, nCheckVersion: 0, sPreviousVersion: '2100.1.1', bAutoRedirectionNoticed: true, bShowStats: true }));
+await sw.evaluate(() => chrome.storage.local.set({ nVersionSettings: 2, nRandomNum: .5, nCheckVersion: 0, sPreviousVersion: '2100.1.1', bAutoRedirectionNoticed: true, bShowStats: true, nAgreed: 1 }));
+{ const p = await ctx.newPage(); await p.goto(`chrome-extension://${id}/agree.html`); await sleep(500); await p.close(); }
 
 const state = p => p.evaluate(() => {
 	const v = document.getElementById('eye'), r = document.querySelector('iframe[src="report.html"]');
@@ -300,12 +307,14 @@ const jobs = {
 	async banners() {
 		const p = await open('fmp4'); await sleep(6000);
 		const chat = () => p.frames().find(f => f.url().includes('/chat'));
-		const visible = () => chat().evaluate(() => document.getElementById('giftwrap').getBoundingClientRect().height > 0);
+		const visible = () => chat().evaluate(() => document.querySelector('#giftwrap > :first-child').getBoundingClientRect().height > 0);
 		const ticked = () => p.evaluate(() => document.getElementById('hidebonusbanner').checked);
 		const shot = async name => { if (SHOTS) { await p.addStyleTag({ content: '#stats{display:none!important}' }); await p.screenshot({ path: `${SHOTS}/${name}.png` }); } };
-		check(await visible() && !await ticked() && await chat().locator('#giftwrap > .omniplayer-hidebanner').count() === 1, 'bonus banner: shown with one X'); await shot('banners');
-		await chat().locator('.omniplayer-hidebanner').click(); await sleep(700);
-		check(!await visible() && await ticked() && await chat().evaluate(() => bannerClicks === 0), 'bonus banner: the X hides it and ticks the setting'); await shot('banners2');
+		check(await visible() && !await ticked() && await chat().locator('#giftwrap > .omniplayer-foldbanner').count() === 1, 'bonus banner: shown with one arrow'); await shot('banners');
+		const press = async () => { await chat().locator('.omniplayer-foldbanner').click(); await sleep(700); };
+		await press();
+		check(!await visible() && await ticked() && await chat().evaluate(() => bannerClicks === 0), 'bonus banner: the arrow folds it and ticks the setting'); await shot('banners2');
+		await press(); check(await visible() && !await ticked() && await chat().evaluate(() => bannerClicks === 0), 'bonus banner: the arrow shows it again'); await press();
 		await sleep(1000); await p.reload(); await sleep(5000); check(!await visible() && await ticked(), 'bonus banner: stays hidden');
 		await p.mouse.move(300, 300); await p.locator('.panel [data-wnd-flip=prefs]').first().click(); await sleep(400); await p.locator('label[for=groupchat]').click(); await sleep(300);
 		const box = p.locator('label:has(#hidebonusbanner)'); await box.scrollIntoViewIfNeeded(); await shot('bannersetting');
@@ -341,10 +350,10 @@ const jobs = {
 		if (SHOTS) await p.screenshot({ path: `${SHOTS}/tiktoklist.png` });
 		await sw.evaluate(() => { self.shownTt = []; const f = chrome.notifications.create.bind(chrome.notifications); chrome.notifications.create = (id, o) => { shownTt.push(id, o.title, o.message); return f(id, o); }; });
 		await p.locator('.followed-row .followed-bell').click(); await sleep(700);
-		live.tiktok = ''; await sw.evaluate(async () => { await alertsRun(alertsCheck); const a = await alertsGet(); a['tiktok:tik.one'].nSeenAt = 0; await alertsSave(a); });
-		live.tiktok = '72'; await sw.evaluate(() => alertsRun(alertsCheck));
+		live.tiktok = ''; await sw.evaluate(async () => { await alertsCheck(); const a = await alertsGet(); a['tiktok:tik.one'].nSeenAt = 0; await alertsSave(a); });
+		live.tiktok = '72'; await sw.evaluate(() => alertsCheck());
 		check(await sw.evaluate(() => shownTt.join()) === 'live:tiktok:tik.one,Tik One is live,Tik title', 'tiktok: live alert', await sw.evaluate(() => shownTt.join()));
-		await sw.evaluate(() => alertsRun(() => alertsSet('tiktok:tik.one', false)));
+		await sw.evaluate(() => alertsRun(() => alertsSet('tiktok:tik.one', null)));
 		await p.locator('#followed-input').fill('ts'); await p.locator('#followed-splitgo').click(); await sleep(8000);
 		const panes = await p.evaluate(() => [...document.querySelectorAll('.pane')].map(f => { const v = f.contentDocument.getElementById('eye'); return `${v.videoHeight}:${v.currentTime > 2}`; }).join() + ' ' + document.querySelector('#chats .active').src);
 		check(panes === '360:true,1080:true https://www.tiktok.com/@tik.one/live?omniplayer=chat&dark=1', 'tiktok: next to a Twitch stream', panes);
@@ -353,6 +362,7 @@ const jobs = {
 		const q = await open('tiktok:nobody'); await sleep(2500); check((await state(q)).report.includes('does not exist'), 'tiktok: unknown channel'); await q.close();
 	},
 	async youtube() {
+		await ctx.clearCookies(); // the earlier jobs may have signed in to Twitch
 		const p = await open('youtube:%40YouOne'); await sleep(5000);
 		const embed = () => p.frames().find(f => f.url().includes('/embed/'));
 		const got = () => embed().evaluate(() => got.join());
@@ -366,6 +376,12 @@ const jobs = {
 		await p.locator('#togglebroadcast').click(); await p.locator('#togglemute').click(); await sleep(500);
 		check((await text()).endsWith('6') && (await got()).includes('playVideo'), 'youtube: plays on', await text());
 		await p.evaluate(() => m_Control.StopViewBroadcast()); await sleep(400); check((await text()).endsWith('7'), 'youtube: the sleep timer can stop it');
+		await p.evaluate(() => m_Twitch.play()); await sleep(500);
+		const end = async () => { await p.evaluate(() => { m_Sleep.set(1); const n = Date.now; Date.now = () => n() + 61e3; setTimeout(() => { Date.now = n; }, 1500); }); await sleep(2500); };
+		const slept = () => p.evaluate(() => ['slept', 'slept-live', 'slept-continue'].map(i => document.getElementById(i).offsetHeight > 0).join());
+		await end(); check(await slept() === 'true,true,true' && (await text()).endsWith('7'), 'youtube: message of the sleep timer', await slept()); if (SHOTS) await p.screenshot({ path: `${SHOTS}/slept-youtube.png` });
+		await p.locator('#slept-continue').click(); await sleep(600); check(await slept() === 'false,false,false' && (await text()).endsWith('6'), 'youtube: goes on where it was paused', await text());
+		await end(); await embed().evaluate(() => { window.old = true; }); await p.locator('#slept-live').click(); await sleep(4000); check((await text()).endsWith('6') && !await embed().evaluate(() => window.old), 'youtube: watch live loads the player again', await text());
 		await ctx.addCookies([{ name: 'yt', value: '1', url: 'https://www.youtube.com/', sameSite: 'None', secure: true }]);
 		await p.reload(); await sleep(5000); await p.locator('#togglefollowed').click(); await sleep(1200);
 		const names = await p.locator('.followed-name').allTextContents().then(String);
@@ -374,10 +390,10 @@ const jobs = {
 		await p.locator('.followed-watched .followed-bell').click(); await sleep(900);
 		check(await p.locator('.followed-chip').count() === 1, 'youtube: live alert set', await p.locator('#followed-alertlist').textContent());
 		await sw.evaluate(() => { self.shownYt = []; const f = chrome.notifications.create.bind(chrome.notifications); chrome.notifications.create = (id, o) => { shownYt.push(id, o.title, o.message); return f(id, o); }; });
-		live.youtube = ''; await sw.evaluate(async () => { await alertsRun(alertsCheck); const a = await alertsGet(); a['youtube:@youone'].nSeenAt = 0; await alertsSave(a); });
-		live.youtube = 'ddddddddddd'; await sw.evaluate(() => alertsRun(alertsCheck));
+		live.youtube = ''; await sw.evaluate(async () => { await alertsCheck(); const a = await alertsGet(); a['youtube:@youone'].nSeenAt = 0; await alertsSave(a); });
+		live.youtube = 'ddddddddddd'; await sw.evaluate(() => alertsCheck());
 		check(await sw.evaluate(() => shownYt.join()) === 'live:youtube:@youone,youone is live,Talk', 'youtube: live alert', await sw.evaluate(() => shownYt.join()));
-		await sw.evaluate(() => alertsRun(() => alertsSet('youtube:@youone', false)));
+		await sw.evaluate(() => alertsRun(() => alertsSet('youtube:@youone', null)));
 		await p.locator('#followed-input').fill('ts'); await p.locator('#followed-splitgo').click(); await sleep(7000);
 		const chats = await p.evaluate(() => [...document.querySelectorAll('#chats iframe')].map(f => new URL(f.src).host).join() + ' ' + document.getElementById('chat-tabs').innerText.split(/\s+/).join() + ' ' + location.search);
 		check(chats === 'www.youtube.com @youone,ts ?c=youtube:@youone&c=ts' || chats === 'www.youtube.com youone,ts ?c=youtube:@youone&c=ts', 'youtube: next to a Twitch stream', chats);
@@ -405,11 +421,11 @@ const jobs = {
 		await p.locator('.followed-row .followed-bell').click(); await sleep(700);
 		check(await p.locator('.followed-chip').textContent() === 'KickOneKICK', 'kick: live alert set');
 		await sw.evaluate(() => { self.shownKick = []; const f = chrome.notifications.create.bind(chrome.notifications); chrome.notifications.create = (id, o) => { shownKick.push(id, o.title); return f(id, o); }; });
-		live['kick-one'] = ''; await sw.evaluate(async () => { await alertsRun(alertsCheck); const a = await alertsGet(); a['kick:kick-one'].nSeenAt = 0; await alertsSave(a); });
-		live['kick-one'] = 77; await sw.evaluate(() => alertsRun(alertsCheck));
+		live['kick-one'] = ''; await sw.evaluate(async () => { await alertsCheck(); const a = await alertsGet(); a['kick:kick-one'].nSeenAt = 0; await alertsSave(a); });
+		live['kick-one'] = 77; await sw.evaluate(() => alertsCheck());
 		check(await sw.evaluate(() => shownKick.join()) === 'live:kick:kick-one,KickOne is live', 'kick: live alert', await sw.evaluate(() => shownKick.join()));
-		await sw.evaluate(() => alertsRun(() => alertsSet('kick:kick-one', false)));
-		check(!(await sw.evaluate(() => alertsRun(() => alertsSet('kick:nobody', true)))), 'kick: alert for an unknown channel refused');
+		await sw.evaluate(() => alertsRun(() => alertsSet('kick:kick-one', null)));
+		check(!(await sw.evaluate(() => alertsTurnOn('kick:nobody', false))), 'kick: alert for an unknown channel refused');
 		await p.locator('#followed-input').fill('ts'); await p.locator('#followed-splitgo').click(); await sleep(8000);
 		const panes = () => p.evaluate(() => [...document.querySelectorAll('.pane')].map(f => { const v = f.contentDocument.getElementById('eye'); return `${v.videoHeight}:${v.currentTime > 2}`; }).join() + ' ' + document.getElementById('chat-tabs').innerText.split(/\s+/).join());
 		check(await panes() === '1080:true,1080:true kick-one,ts', 'kick: next to a Twitch stream', await panes());
@@ -450,15 +466,15 @@ const jobs = {
 		check(await p.locator('.followed-chip').count() === 2, 'alerts: chosen channels listed');
 		if (SHOTS) await p.screenshot({ path: `${SHOTS}/alerts.png` });
 		check(!!await sw.evaluate(() => chrome.alarms.get('live-alerts')), 'alerts: check is scheduled');
-		await sw.evaluate(() => alertsRun(alertsCheck));
+		await sw.evaluate(() => alertsCheck());
 		check(await shown() === '[]', 'alerts: nothing for a channel that was already live', await shown());
 		live.hevc = 's2'; live.fmp4 = 's3';
-		await sw.evaluate(() => alertsRun(alertsCheck)); await sw.evaluate(() => alertsRun(alertsCheck));
+		await sw.evaluate(() => alertsCheck()); await sw.evaluate(() => alertsCheck());
 		check(await shown() === JSON.stringify([['live:hevc', 'HEVC is live', 'Hearthstone\nHi']]), 'alerts: one notification, only for the chosen channel', await shown());
-		live.hevc = 's4'; await sw.evaluate(() => alertsRun(alertsCheck));
+		live.hevc = 's4'; await sw.evaluate(() => alertsCheck());
 		check(JSON.parse(await shown()).length === 1, 'alerts: quiet when a stream restarts');
 		live.hevc = ''; live.av1 = 's9';
-		await sw.evaluate(async () => { const a = await alertsGet(); a.hevc.nSeenAt = 0; await alertsSave(a); await alertsRun(alertsCheck); }); live.hevc = 's5';
+		await sw.evaluate(async () => { const a = await alertsGet(); a.hevc.nSeenAt = 0; await alertsSave(a); await alertsCheck(); }); live.hevc = 's5';
 		console.log('     waiting for the browser to check by itself');
 		for (let i = 0; i < 75 && JSON.parse(await shown()).length < 2; i++) await sleep(1000);
 		check(JSON.parse(await shown()).length === 2, 'alerts: scheduled check notifies', await shown());
@@ -466,6 +482,86 @@ const jobs = {
 		check(!await sw.evaluate(() => chrome.alarms.get('live-alerts')) && !await p.locator('#followed-alerts').isVisible(), 'alerts: can be turned off');
 		check(!p.errors.length, 'alerts: no errors', p.errors.join());
 		await p.close();
+	},
+	async agree() {
+		const page = async fn => { const p = await ctx.newPage(); await p.goto(`chrome-extension://${id}/manifest.json`); const a = await p.evaluate(fn); await p.close(); return a; };
+		await page(() => localStorage.clear()); await sw.evaluate(() => chrome.storage.local.remove(['nAgreed', 'bAgreeDeclined']));
+		await ctx.addCookies([{ name: 'twilight-user', domain: '.twitch.tv', path: '/', secure: true, sameSite: 'None', value: encodeURIComponent(JSON.stringify({ id: '9', login: 'me', authToken: 'test-token', displayName: 'Me' })) }]);
+		const asked = [], listen = r => { if (/^https?:/.test(r.url())) asked.push(r.url()); }; ctx.on('request', listen); live.ts = 'n1';
+		await sw.evaluate(async () => { await alertsSave({ ts: { sName: 'TS', sStream: 'n1', nSeenAt: 0 } }); globalThis.queries = 0; const f = fetch; globalThis.fetch = (...a) => { queries++; return f(...a); }; await alertsCheck(); });
+		check(await sw.evaluate(() => queries) === 0, 'agree: no live alerts before');
+		let p = await ctx.newPage(); p.errors = []; p.on('pageerror', e => p.errors.push(String(e)));
+		await p.goto(`chrome-extension://${id}/player.html?channel=ts`).catch(() => {}); await sleep(2000);
+		check(p.url().includes('agree.html?to=player.html') && await p.locator('#agree').isVisible() && !asked.length, 'agree: asks first, nothing requested', p.url() + asked.join());
+		if (SHOTS) await p.screenshot({ path: `${SHOTS}/agree.png` }); await p.setViewportSize({ width: 420, height: 500 }); check(await p.evaluate(() => document.documentElement.scrollWidth <= innerWidth), 'agree: fits a small window'); if (SHOTS) await p.screenshot({ path: `${SHOTS}/agree-small.png` }); await p.setViewportSize({ width: 1280, height: 720 });
+		await p.goto(`chrome-extension://${id}/split.html?channels=ts,av1`).catch(() => {}); await sleep(1500); check(p.url().includes('agree.html?to=split.html') && !asked.length, 'agree: split view asks too', p.url());
+		await p.goto('https://www.twitch.tv/ts').catch(() => {}); await sleep(2500); check(p.url().includes('agree.html') && !asked.some(u => u.includes('gql')), 'agree: a channel on Twitch opens it, without looking it up', p.url());
+		await p.locator('#not-now').click(); await sleep(2500); check(p.url().startsWith('https://www.twitch.tv/ts'), 'agree: Not now goes to the channel on Twitch and stays there', p.url()); check(!await page(() => localStorage.getItem('nAgreed')), 'agree: Not now is no yes');
+		await p.goto(`chrome-extension://${id}/player.html?channel=ts#x`).catch(() => {}); await sleep(1500); check(await p.locator('#agree').isVisible(), 'agree: asks again when opened');
+		await p.locator('#agree').click(); await sleep(6000); const s = await state(p); check(p.url().endsWith('player.html?channel=ts#x') && s.frames > 0, 'agree: then it plays', JSON.stringify([p.url(), s])); check(!p.errors.length, 'agree: no errors', p.errors.join());
+		await sw.evaluate(() => alertsCheck()); check(await sw.evaluate(() => queries) > 0, 'agree: live alerts after'); await p.close();
+		p = await open('ts'); await sleep(1500); check(p.url().includes('player.html'), 'agree: not asked again'); await p.evaluate(() => localStorage.clear()); await p.reload().catch(() => {}); await sleep(1500); check(p.url().endsWith('player.html?channel=ts'), 'agree: not asked again when only localStorage is lost', p.url()); await p.close();
+		p = await ctx.newPage(); await p.goto('https://www.twitch.tv/ts').catch(() => {}); await sleep(3000); check(p.url().includes('player.html?channel=ts'), 'agree: Twitch opens the player by itself again', p.url()); await p.close();
+		ctx.off('request', listen); delete live.ts; await sw.evaluate(() => alertsSave({})); await ctx.clearCookies();
+	},
+	async clicks() {
+		const p = await open('ts'); await sleep(4500); await p.addStyleTag({ content: '#stats{display:none!important}' });
+		const st = () => p.evaluate(() => ({ state: m_Control.GetState(), mute: m_Settings.Get('bMute'), full: !!document.fullscreenElement, wnd: document.body.getAttribute('data-wnd-opened') || '', chat: m_Settings.Get('nStateChat') }));
+		const set = (id, v) => p.evaluate(([id, v]) => { const e = document.getElementById(id); e.value = v; e.dispatchEvent(new Event('change', { bubbles: true })); }, [id, String(v)]);
+		const vals = () => p.evaluate(() => ['nClickLeft', 'nClickMiddle', 'nClickRight', 'nClickDouble'].map(i => document.getElementById(i).value).join());
+		const click = async (button, n = 1) => { await p.mouse.click(...(button === 'left' ? [150, 300] : [600, 200]), { button, clickCount: n }); await sleep(700); return st(); };
+		const a = await st(); check(await vals() === '0,2,4,3', 'clicks: standard', await vals());
+		let s = await click('left'); check(JSON.stringify(s) === JSON.stringify(a), 'clicks: left does nothing', JSON.stringify(s));
+		s = await click('middle'); check(s.mute !== a.mute, 'clicks: middle mutes'); await click('middle');
+		s = await click('right'); check(s.wnd === 'mainmenu', 'clicks: right opens the menu'); s = await click('left'); check(!s.wnd, 'clicks: left closes the menu');
+		await set('nClickLeft', 1); s = await click('left'); check(s.state !== a.state, 'clicks: left pauses', JSON.stringify([a, s])); await sleep(500); s = await click('left'); await sleep(2500); s = await st(); check(s.state === a.state, 'clicks: left plays again', JSON.stringify(s));
+		await click('right'); s = await click('left'); check(!s.wnd && s.state === a.state, 'clicks: closing the menu does not pause', JSON.stringify(s));
+		await p.mouse.dblclick(150, 300); await sleep(900); s = await st(); check(s.full && s.state === a.state, 'clicks: a double click is only full screen', JSON.stringify(s)); await p.mouse.dblclick(150, 300); await sleep(900); check(!(await st()).full, 'clicks: a double click leaves full screen');
+		await set('nClickLeft', 3); s = await click('left'); check(s.full, 'clicks: left is full screen'); s = await click('left'); check(!s.full, 'clicks: left leaves full screen'); await p.mouse.dblclick(150, 300); await sleep(900); check((await st()).full, 'clicks: a double click then is full screen once'); await sleep(300); await click('left');
+		await set('nClickDouble', 2); await p.mouse.dblclick(150, 300); await sleep(900); s = await st(); check(s.mute !== a.mute && !s.full, 'clicks: double click mutes, without full screen', JSON.stringify(s)); await p.mouse.dblclick(150, 300); await sleep(900); check((await st()).mute === a.mute, 'clicks: double click unmutes');
+		await set('nClickLeft', 0); await set('nClickDouble', 0); await p.mouse.dblclick(150, 300); await sleep(900); check(!(await st()).full && (await st()).mute === a.mute, 'clicks: double click does nothing'); await set('nClickLeft', 3); await set('nClickDouble', 3);
+		await set('nClickRight', 1); s = await click('right'); check(!s.wnd && s.state !== a.state, 'clicks: right pauses'); await click('right'); await sleep(2500);
+		await set('nClickRight', 5); const c = (await st()).chat; s = await click('right'); check(s.chat !== c && !s.wnd, 'clicks: right hides the chat'); await click('right');
+		await set('nClickMiddle', 4); s = await click('middle'); check(s.wnd === 'mainmenu', 'clicks: middle opens the menu'); s = await click('left'); check(!s.wnd && !s.full, 'clicks: beside the menu, left only closes it');
+		await set('nClickMiddle', 0); s = await click('middle'); check(s.mute === a.mute && !s.wnd, 'clicks: middle does nothing');
+		await sleep(700); await p.reload(); await sleep(4000); await p.addStyleTag({ content: '#stats{display:none!important}' }); check(await vals() === '3,0,5,3', 'clicks: remembered', await vals());
+		await p.evaluate(() => { m_Settings.Change('nClickMiddle', -1); m_Settings.Change('bChangeVolumeWheel', false); m_Clicks.update(); }); check(await vals() === '3,0,5,3', 'clicks: the wheel was off in an older version'); await set('changevolumewheel', 5); check(await vals() === '3,0,5,3', 'clicks: turning the wheel on leaves the middle button');
+		await set('nClickLeft', 0); await set('nClickMiddle', 2); await set('nClickRight', 4);
+		await p.setViewportSize({ width: 1280, height: 800 }); await p.evaluate(() => { m_Window.doOpen('prefs'); document.getElementById('groupinterface').click(); }); await sleep(600);
+		check(await p.evaluate(() => { const g = [...document.querySelectorAll('.groupsettings')].find(e => e.offsetHeight > 0); return g.scrollWidth <= g.clientWidth + 1; }), 'clicks: settings fit'); if (SHOTS) await p.locator('#prefs').screenshot({ path: `${SHOTS}/clicks.png` });
+		check(!p.errors.length, 'clicks: no errors', p.errors.join()); await p.close();
+	},
+	async notice() {
+		const p = await open('ts'); await sleep(5000); await p.addStyleTag({ content: '#stats{display:none!important}' });
+		const st = () => p.evaluate(() => { const g = i => document.getElementById(i), b = g('livenotice').getBoundingClientRect(), t = g('livenotice-time').getBoundingClientRect(), r = g('playerbox').getBoundingClientRect(); return { on: b.height > 0, title: g('livenotice-title').textContent, text: g('livenotice-text').textContent, bar: Math.round(t.width / b.width * 100), in: b.left >= r.left && b.right <= r.right && b.top >= r.top && t.bottom <= b.bottom && b.bottom - t.bottom < 13, vis: document.visibilityState }; });
+		const set = (sLogin, bOn) => p.evaluate(m => { chrome.runtime.sendMessage({ sRequest: 'LiveAlert', bKnown: true, ...m }); }, { sLogin, bOn });
+		delete live.hevc; delete live.fmp4; for (const c of ['hevc', 'fmp4', 'ts']) await set(c, true); await sleep(1200); live.ts = 'n1'; await sw.evaluate(async () => { const a = await alertsGet(); a.ts.sStream = 'old'; a.ts.nSeenAt = 0; await alertsSave(a); await alertsCheck(); }); await sleep(500);
+		let s = await st(); check(!s.on, 'live notice: not for the channel that is being watched', JSON.stringify(s));
+		live.hevc = 'n2'; live.fmp4 = 'n3'; await sw.evaluate(() => alertsCheck()); await sleep(600); s = await st();
+		check(s.on && /^(HEVC|FMP4) is live$/.test(s.title) && s.text === 'Hearthstone' && s.bar > 85 && s.in, 'live notice: shown with a full bar', JSON.stringify(s));
+		const first = s.title; await p.mouse.move(300, 400); await sleep(5000); const later = await st(); check(later.bar < 80 && later.bar > 55, 'live notice: the bar shrinks', JSON.stringify(later));
+		for (const look of await p.evaluate(() => Object.keys(LOOKS))) { await p.evaluate(l => { const e = document.getElementById('look-prefs'); e.value = l; e.dispatchEvent(new Event('change', { bubbles: true })); }, look); await p.locator('#livenotice').hover(); await sleep(150); check((await st()).in, `live notice: ${look}`); if (SHOTS) await p.locator('#playerbox').screenshot({ path: `${SHOTS}/notice-${look}.png` }); }
+		const a = await st(); await sleep(1500); check(Math.abs((await st()).bar - a.bar) <= 1, 'live notice: waits while the pointer is on it'); await p.locator('#livenotice-close').click(); await sleep(300);
+		s = await st(); check(s.on && s.title !== first, 'live notice: the next one after Close', JSON.stringify(s)); await p.mouse.move(300, 400);
+		await p.setViewportSize({ width: 420, height: 300 }); await sleep(400); check((await st()).in, 'live notice: fits a small player', JSON.stringify(await st())); if (SHOTS) await p.screenshot({ path: `${SHOTS}/notice-small.png` }); await p.setViewportSize({ width: 1280, height: 720 });
+		await sleep(20500); s = await st(); check(!s.on && p.url().includes('=ts'), 'live notice: goes away by itself, the stream stays', JSON.stringify(s));
+		await sw.evaluate(async () => { const a = await alertsGet(); a.hevc.sStream = 'old'; a.hevc.nSeenAt = 0; await alertsSave(a); await alertsCheck(); }); await sleep(500); await p.locator('#livenotice-go').click(); await sleep(2500); check(p.url().includes('channel=hevc'), 'live notice: Watch opens the channel', p.url());
+		for (const c of ['hevc', 'fmp4', 'ts']) await set(c, false); await sleep(500); check(!p.errors.length, 'live notice: no errors', p.errors.join()); live.ts = 'n1'; delete live.hevc; delete live.fmp4; delete live.ts; await p.close();
+	},
+	async stuck() {
+		const p = await open('ts'); await sleep(3000);
+		const kept = () => p.evaluate(() => chrome.storage.local.get('oLiveAlerts').then(o => Object.keys(o.oLiveAlerts || {}).sort().join()));
+		const set = (sLogin, bOn, bKnown = true) => p.evaluate(m => { chrome.runtime.sendMessage({ sRequest: 'LiveAlert', ...m }); }, { sLogin, bOn, bKnown });
+		await sw.evaluate(() => { self.shown = []; const f = chrome.notifications.create.bind(chrome.notifications); chrome.notifications.create = (id, o) => { shown.push(id); return shown.length === 1 ? Promise.reject(new Error('refused')) : f(id, o); }; });
+		await set('hevc', true); await set('fmp4', true); await set('kick:kick-one', true); await sleep(1500); check(await kept() === 'fmp4,hevc,kick:kick-one', 'alerts, a site that hangs: set', await kept());
+		live.hang = 'kick.com'; live.hevc = 'h1'; live.fmp4 = 'h2';
+		await sw.evaluate(() => { alertsCheck(); }); await sleep(1000);
+		await set('av1', true); await set('kick:kick-two', true); await sleep(1500);
+		check(await kept() === 'av1,fmp4,hevc,kick:kick-one,kick:kick-two', 'alerts, a site that hangs: a bell is saved at once', await kept());
+		await set('av1', false); await sleep(500); check(!(await kept()).includes('av1'), 'alerts, a site that hangs: a bell is turned off at once', await kept());
+		await sleep(20000); const shown = await sw.evaluate(() => shown.sort().join());
+		check(shown === 'live:fmp4,live:hevc', 'alerts, a site that hangs: the other channels are announced, also after a refused one', shown);
+		delete live.hang; for (const c of (await kept()).split(',')) await set(c, false); delete live.hevc; delete live.fmp4; await sleep(500); check(await kept() === '', 'alerts, a site that hangs: all off'); await p.close();
 	},
 	async chats() {
 		const p = await ctx.newPage(); await p.goto(`chrome-extension://${id}/split.html?c=ts&c=fmp4&c=ts2`.replace('&c=ts2', '&c=uhd')); await sleep(6000);
@@ -483,6 +579,196 @@ const jobs = {
 		n = await now(); check(n[1] === 'ts' && await p.locator('#chat-tabs button').count() === 2 && n[3] === 1, 'chat tabs: closing a stream removes its tab', JSON.stringify(n));
 		await p.close();
 	},
+	// The text of everything that can be pointed at must be readable in every look, also under the pointer. CONTRAST=neon,wood: only these looks.
+	async contrast() {
+		await ctx.addCookies([{ name: 'twilight-user', domain: '.twitch.tv', path: '/', secure: true, sameSite: 'None', value: encodeURIComponent(JSON.stringify({ id: '9', login: 'me', authToken: 'test-token', displayName: 'Me' })) }]); // for a Following list with channels
+		const p = await open('ts'); await sleep(5000); await p.addStyleTag({ content: '*,*::before,*::after{transition:none!important;animation:none!important}#stats{display:none!important}.t-hide,.t-hide *{-webkit-text-fill-color:#0000!important;text-shadow:none!important}.t-hide svg{visibility:hidden!important}' });
+		const b = await ctx.newPage(); await b.goto(`chrome-extension://${id}/report.html`); await p.bringToFront();
+		const looks = (await p.evaluate(() => Object.keys(LOOKS))).filter(l => !process.env.CONTRAST || process.env.CONTRAST.split(',').includes(l));
+		// Marks the elements of a window, and reads the texts and icons of one of them.
+		const mark = sel => p.evaluate(sel => { document.querySelectorAll('[data-t]').forEach(e => e.removeAttribute('data-t')); let n = 0; for (const e of document.querySelectorAll(sel)) if (e.checkVisibility({ opacityProperty: true, visibilityProperty: true }) && e.offsetHeight) e.dataset.t = n++; return n; }, sel);
+		const read = n => p.evaluate(n => {
+			const e = document.querySelector(`[data-t="${n}"]`), r = e.getBoundingClientRect(), out = [], hex = c => c.startsWith('rgb') && c.match(/[\d.]+/g).map(Number);
+			const add = (x, q, c, what) => { let o = 1; for (let a = x; a && !a.classList.contains('wnd'); a = a.parentElement) o *= getComputedStyle(a).opacity; if (hex(c) && q.width > 1 && q.height > 1) out.push({ x: q.x, y: q.y, w: q.width, h: q.height, c: hex(c), o, what }); };
+			const w = document.createTreeWalker(e, NodeFilter.SHOW_TEXT); while (w.nextNode()) { const t = w.currentNode, x = t.parentElement; if (!t.data.trim() || x.closest('svg,option') || !x.checkVisibility({ visibilityProperty: true })) continue; const g = document.createRange(); g.selectNodeContents(t); add(x, g.getBoundingClientRect(), getComputedStyle(x).webkitTextFillColor, t.data.trim()); }
+			if (e.matches('select')) add(e, r, getComputedStyle(e).color, e.selectedOptions[0]?.text || '');
+			for (const v of e.querySelectorAll('svg')) add(v, v.getBoundingClientRect(), getComputedStyle(v).fill, 'icon');
+			e.classList.add('t-hide'); return { out, x: r.x, y: r.y, w: r.width, h: r.height, id: e.id || e.className || e.tagName };
+		}, n);
+		const windows = { menu: ['mainmenu', '.mainmenu .menubox-menuitem'], followed: ['followed', '.followed :is(a,button)'], sleep: ['sleep', '.sleep :is(label,button)'], sound: ['sound', '.sound :is(label,button,select)'], panel: ['', '.panel :is(a,button)'],
+			...Object.fromEntries(['basic', 'chat', 'interface', 'color', 'buffering', 'allsettings'].map(g => ['settings ' + g, ['prefs', '.prefs :is(.headersettings,label.radiobtn-marker,button,select,.setting-theName)', g]])) };
+		const only = process.env.WINDOWS?.split(',') || ['menu', 'followed', 'panel'];
+		for (const look of looks) {
+			await p.evaluate(l => { const e = document.getElementById('look-prefs'); e.value = l; e.dispatchEvent(new Event('change', { bubbles: true })); }, look);
+			for (const [name, [wnd, sel, group]] of Object.entries(windows)) {
+				if (!only.includes(name.split(' ')[0])) continue;
+				await p.mouse.move(100, 300); if (wnd && !await p.locator('#' + wnd).isVisible()) await p.evaluate(w => document.querySelector(`.panel [data-wnd-flip=${w}]`).click(), wnd); if (group) await p.evaluate(g => document.getElementById('group' + g)?.click(), group); await sleep(300);
+				const bad = [], n = await mark(sel);
+				for (let i = 0; i < n; i++) {
+					const e = p.locator(`[data-t="${i}"]`); if (!await e.count()) continue; await e.scrollIntoViewIfNeeded(); const q = await e.boundingBox(); if (!q) continue; await p.mouse.move(q.x + q.width / 2, q.y + q.height / 2); await p.waitForTimeout(30);
+					const r = await read(i); if (!r.out.length || r.w < 2) { await p.evaluate(() => document.querySelector('.t-hide')?.classList.remove('t-hide')); continue; }
+					const png = (await p.screenshot({ clip: { x: r.x, y: r.y, width: r.w, height: r.h } })).toString('base64'); await p.evaluate(() => document.querySelector('.t-hide')?.classList.remove('t-hide'));
+					bad.push(...await b.evaluate(async ({ png, r }) => {
+						const im = await createImageBitmap(await (await fetch('data:image/png;base64,' + png)).blob()), c = new OffscreenCanvas(im.width, im.height).getContext('2d'); c.drawImage(im, 0, 0);
+						const lum = v => { const f = v.slice(0, 3).map(x => (x /= 255) <= .04045 ? x / 12.92 : ((x + .055) / 1.055) ** 2.4); return .2126 * f[0] + .7152 * f[1] + .0722 * f[2]; };
+						return r.out.map(t => { const x = Math.max(0, t.x - r.x), y = Math.max(0, t.y - r.y), w = Math.min(t.w, im.width - x), h = Math.min(t.h, im.height - y); if (w < 1 || h < 1) return; const d = c.getImageData(x, y, Math.ceil(w), Math.ceil(h)).data, all = [], a = (t.c[3] ?? 1) * t.o;
+							for (let i = 0; i < d.length; i += 4) { const g = [d[i], d[i + 1], d[i + 2]], m = lum(t.c.slice(0, 3).map((v, k) => v * a + g[k] * (1 - a))), l = lum(g); all.push((Math.max(m, l) + .05) / (Math.min(m, l) + .05)); }
+							all.sort((x, y) => x - y); return { id: r.id, what: t.what, c: +all[all.length >> 2].toFixed(1) }; }).filter(t => t && t.c < (t.what === 'icon' ? 2 : 3)); }, { png, r }));
+				}
+				check(n && !bad.length, `readable, ${look}: ${name} (${n})`, bad.map(t => `${t.what} [${t.id}] ${t.c}`).join('; '));
+			}
+		}
+		await b.close(); await p.close();
+	},
+	async slow() {
+		const p = await open('ts'); await sleep(8000);
+		const st = () => p.evaluate(() => { const g = i => document.getElementById(i), v = g('variantbroadcast'); return { h: g('eye').videoHeight, q: v.selectedOptions[0]?.text, cls: document.body.className, chat: document.querySelectorAll('iframe[src*="/chat"]').length, anim: g('animationinterface').checked, dis: g('animationinterface').disabled, unload: document.querySelector('[name=stateclosedchat][value="0"]').checked, slow: g('slowcomputer').checked, moving: document.getAnimations().filter(a => a instanceof CSSAnimation).length }; });
+		await p.evaluate(() => { document.querySelector('[name=stateclosedchat][value="1"]').click(); const e = document.getElementById('look-prefs'); e.value = 'ocean'; e.dispatchEvent(new Event('change', { bubbles: true })); }); await sleep(500);
+		const a = await st(); check(a.h === 1080 && a.moving > 0 && !a.unload && a.anim && !a.slow, 'slow computer: off at first', JSON.stringify(a));
+		await p.evaluate(() => m_Chat.ToggleStatePanel()); await sleep(500); check((await st()).chat === 1, 'slow computer: the closed chat is still loaded');
+		const flip = async () => { await p.mouse.move(300, 300); if (!await p.locator('#prefs').isVisible()) await p.locator('.panel [data-wnd-flip=prefs]').first().click(); await p.evaluate(() => document.getElementById('groupbasic').click()); await sleep(300); await p.locator('label:has(#slowcomputer)').click(); await sleep(9000); };
+		await flip(); const b = await st(); if (SHOTS) await p.screenshot({ path: `${SHOTS}/slow.png` });
+		check(b.h > 0 && b.h <= 720 && b.chat === 0 && b.moving === 0 && b.dis && !b.anim && b.unload && /slowcomputer/.test(b.cls) && !/animationinterface/.test(b.cls), 'slow computer: on', JSON.stringify(b));
+		check(await p.locator('#prefs').isVisible(), 'slow computer: the settings stay open');
+		await p.reload(); await sleep(8000); const c = await st(); check(c.h === b.h && c.q === b.q && c.slow && c.dis, 'slow computer: remembered', JSON.stringify(c));
+		await p.locator('#variantbroadcast').selectOption({ index: 0 }, { force: true }); await sleep(8000); check((await st()).h === 1080, 'slow computer: another quality can be chosen', JSON.stringify(await st()));
+		await flip(); const d = await st(); check(d.h === 1080 && !d.slow && d.anim && !d.dis && !d.unload && d.moving > 0, 'slow computer: off brings everything back', JSON.stringify(d));
+		await flip(); check((await st()).h <= 720, 'slow computer: starts low again'); check(!p.errors.length, 'slow computer: no errors', p.errors.join()); await p.close();
+	},
+	async slept() {
+		const st = p => p.evaluate(() => { const g = i => document.getElementById(i), v = i => g(i).offsetHeight > 0, c = document.querySelector('.slept-card').getBoundingClientRect(), b = g('playerbox').getBoundingClientRect(); return { shown: v('slept'), live: v('slept-live'), cont: v('slept-continue') && g('slept-continue').textContent, note: g('slept-note').textContent, when: g('slept-when').textContent, again: v('slept-again'), fits: c.left >= b.left && c.right <= b.right && c.top >= b.top && c.bottom <= b.bottom, playing: !g('eye').paused && +document.body.dataset.stateval === 6, left: g('sleep-left').textContent, t: g('eye').currentTime }; });
+		// The timer's end is brought nearer instead of waiting for it.
+		const end = async p => { await p.evaluate(() => { const n = Date.now; const at = n() + 61e3; m_Sleep.set(1); Date.now = () => n() + 61e3; setTimeout(() => { Date.now = n; }, 1500); }); await sleep(2500); };
+		const opened = async (p, sel) => { const [q] = await Promise.all([ctx.waitForEvent('page'), p.locator(sel).click()]); await sleep(500); const u = q.url(); await q.close(); return u; };
+		let p = await open('fmp4'); await sleep(6000); check(!(await st(p)).shown, 'sleep message: not before the timer ends');
+		await end(p); let s = await st(p); check(s.shown && s.live && s.again && !s.playing && s.fits, 'sleep message: shown when the timer stops the stream', JSON.stringify(s)); if (SHOTS) await p.screenshot({ path: `${SHOTS}/slept-twitch.png` });
+		{ const u = await opened(p, '#slept-continue'); check(/twitch\.tv\/videos\/\w+\?t=\w+s$/.test(u), 'sleep message: the recording on Twitch', u); }
+		await p.locator('#slept-live').click(); await sleep(5000); s = await st(p); check(!s.shown && s.playing && s.left === '', 'sleep message: watch live', JSON.stringify(s));
+		await end(p); await p.locator('[data-slept="45"]').click(); await sleep(5000); s = await st(p); check(!s.shown && s.playing && s.left === '45 min', 'sleep message: 45 more minutes', JSON.stringify(s));
+		await end(p); await p.locator('#slept-minutes').fill('20'); await p.keyboard.press('Enter'); await sleep(5000); s = await st(p); check(!s.shown && s.playing && s.left === '20 min', 'sleep message: own time', JSON.stringify(s));
+		await end(p); await p.mouse.move(100, 300); await p.evaluate(() => document.getElementById('togglebroadcast').click()); await sleep(5000); s = await st(p); check(!s.shown && s.playing, 'sleep message: gone when played with the usual button', JSON.stringify(s));
+		live.fmp4 = ''; await end(p); await p.evaluate(() => { const n = Date.now; Date.now = () => n() + 7 * 36e5 + 2e5; document.dispatchEvent(new MouseEvent('mousemove')); }); await sleep(1500); s = await st(p); check(s.shown && !s.live && !s.again && s.when.includes('7 hours ago. The stream has ended'), 'sleep message: the stream has ended', JSON.stringify(s)); if (SHOTS) await p.screenshot({ path: `${SHOTS}/slept-ended.png` }); delete live.fmp4;
+		check(!p.errors.length, 'sleep message: no errors', p.errors.join()); await p.close();
+		p = await open('kick:kick-one'); await sleep(6000); await end(p); s = await st(p); const u = await opened(p, '#slept-continue'); check(s.cont && /kick\.com\/kick-one\/videos\/rec-1\?t=72\d\d$/.test(u), 'sleep message: the recording on Kick', `${u} ${JSON.stringify(s)}`); await p.close();
+		p = await ctx.newPage(); await p.goto(`chrome-extension://${id}/split.html?c=ts&c=fmp4&c=av1&c=kick:kick-one`); await sleep(8000);
+		const panes = p.frames().filter(f => f.url().includes('player.html')); await panes[0].evaluate(() => m_Sleep.set(1)); await sleep(500); await Promise.all(panes.map(f => f.evaluate(() => { const n = Date.now; Date.now = () => n() + 61e3; setTimeout(() => { Date.now = n; }, 3000); }))); await sleep(4000); const all = async () => { const r = []; for (const f of panes) r.push(await st(f)); return r; };
+		let a = await all(); check(a.every(s => s.shown && s.fits), 'sleep message: in every stream of split view', JSON.stringify(a.map(s => [s.shown, s.fits]))); if (SHOTS) await p.screenshot({ path: `${SHOTS}/slept-split.png` });
+		await panes[1].locator('[data-slept="30"]').click(); await sleep(6000); a = await all(); check(a.every(s => !s.shown && s.playing && s.left === '30 min'), 'sleep message: all streams play on', JSON.stringify(a.map(s => [s.shown, s.playing, s.left]))); await p.close();
+	},
+	async moon() {
+		live.fmp4 = '';
+		const p = await open('fmp4'); await sleep(3000);
+		const st = () => p.evaluate(() => { const o = i => +document.getElementById('offline-' + i).getAttribute('opacity'), b = document.getElementById('offline-pic').getBoundingClientRect(), c = document.getElementById('offline').getBoundingClientRect(), a = document.querySelector('.offline-buttons').getBoundingClientRect(); return { state: document.body.dataset.stateval, ship: o('ship'), alien: o('alien'), awake: o('awake'), w: Math.round(b.width), fits: b.top >= c.top && a.bottom <= c.bottom, full: !!document.fullscreenElement }; });
+		const mid = async s => { const r = await p.locator(s).boundingBox(); return [r.x + r.width / 2, r.y + r.height / 2]; };
+		let s = await st(); check(s.state === '3' && !s.ship && s.fits && s.w > 380, 'moon: larger picture, sleeping', JSON.stringify(s));
+		const [mx, my] = await mid('#offline-asleep'); await p.mouse.dblclick(mx, my); await sleep(200); s = await st(); check(s.awake && !s.full, 'moon: wakes up, and the double click is not for the player', JSON.stringify(s));
+		await p.mouse.click(mx, my); await sleep(8500); s = await st(); check(s.ship && s.alien, 'moon: the third click brings the visitor', JSON.stringify(s)); if (SHOTS) await p.screenshot({ path: `${SHOTS}/moon.png` });
+		const [x, y] = await mid('#offline-lamps'); await p.mouse.move(x, y); await p.mouse.down(); await p.mouse.move(x + 250, y + 90, { steps: 8 }); const [x2] = await mid('#offline-lamps'); check(x2 - x > 200, 'moon: the ship can be dragged', String(x2 - x)); await p.mouse.up(); await sleep(8000);
+		const [x3, y3] = await mid('#offline-lamps'); check(Math.abs(x3 - x) < 12, 'moon: the ship flies home', String(x3 - x)); await p.mouse.click(x3, y3); await sleep(1300); check(await p.evaluate(() => +document.getElementById('offline-light').getAttribute('opacity')) === 1, 'moon: the ship shows its cargo'); if (SHOTS) await p.screenshot({ path: `${SHOTS}/mooncargo.png` });
+		await p.evaluate(() => m_Control.ChangeState(STATE_START_BROADCAST)); await sleep(300); s = await st(); check(!s.ship && !s.alien, 'moon: the visitor goes when the stream is back', JSON.stringify(s));
+		const errors = p.errors.filter(e => !e.includes('404')); check(!errors.length, 'moon: no errors', errors.join()); await p.close();
+		const q = await open('fmp4'); await q.setViewportSize({ width: 640, height: 360 }); await sleep(20000); const r = await q.evaluate(() => [+document.getElementById('offline-ship').getAttribute('opacity'), document.querySelector('.offline-buttons').getBoundingClientRect().bottom <= innerHeight].join()); check(r === '1,true', 'moon: the visitor comes by itself, also in a small player', r); if (SHOTS) await q.screenshot({ path: `${SHOTS}/moonsmall.png` }); await q.close();
+		delete live.fmp4;
+	},
+	async loader() {
+		const p = await ctx.newPage(); await p.goto(`chrome-extension://${id}/player.html?channel=fmp4`);
+		const st = () => p.evaluate(() => { const l = document.getElementById('loader'), b = l.getBoundingClientRect(), r = document.getElementById('playerbox').getBoundingClientRect(), x = l.lastElementChild.getBoundingClientRect(); return { on: b.height > 0, text: l.textContent.trim(), old: getComputedStyle(document.querySelector('.spinner')).display !== 'none', in: x.bottom <= r.bottom && x.left >= r.left && x.right <= r.right, state: +document.body.dataset.stateval, run: getComputedStyle(document.querySelector('.loader-run')).animationName }; });
+		let s = await st(); check(s.on && s.text === 'Loading…' && !s.old && s.in && s.run === 'loader', 'loader: shown while the stream loads', JSON.stringify(s));
+		await sleep(6000); s = await st(); check(!s.on && !s.old && s.state === 6, 'loader: gone when it plays', JSON.stringify(s));
+		await p.addStyleTag({ content: '#stats{display:none!important}' });
+		for (const look of await p.evaluate(() => Object.keys(LOOKS))) {
+			await p.evaluate(l => { const e = document.getElementById('look-prefs'); e.value = l; e.dispatchEvent(new Event('change', { bubbles: true })); document.body.dataset.stateval = 4; }, look); await sleep(1700);
+			s = await st(); check(s.on && !s.old && s.in, `loader: ${look}`, JSON.stringify(s)); if (SHOTS) await p.screenshot({ path: `${SHOTS}/loader-${look}.png` });
+		}
+		await p.setViewportSize({ width: 320, height: 180 }); await sleep(500); s = await st(); check(s.on && s.in, 'loader: fits a small player', JSON.stringify(s)); if (SHOTS) await p.screenshot({ path: `${SHOTS}/loader-small.png` });
+		await p.emulateMedia({ reducedMotion: 'reduce' }); check((await st()).run === 'none', 'loader: still picture with reduced motion'); await p.close();
+	},
+	async looks() {
+		const p = await open('fmp4'); await sleep(5000); await p.addStyleTag({ content: '#stats{display:none!important}' });
+		const show = async () => { await p.mouse.move(300, 200); await p.mouse.move(320, 220); await sleep(200); await p.locator('.panel [data-wnd-flip=prefs]').first().click(); await sleep(500); };
+		const names = ['basic', 'chat', 'interface', 'color', 'buffering', 'allsettings'];
+		const pick = async n => { await p.locator(`label[for=group${n}]`).click(); await sleep(400); };
+		const st = () => p.evaluate(() => { const b = document.getElementById('prefs').getBoundingClientRect(), r = document.getElementById('playerbox').getBoundingClientRect(), shown = [...document.querySelectorAll('.groupsettings')].filter(e => e.offsetHeight > 0), g = shown[0].getBoundingClientRect(), h = document.querySelector('input:checked+.headersettings').getBoundingClientRect(); return { n: shown.length, right: g.left >= h.right, wide: shown[0].scrollWidth > shown[0].clientWidth + 1, in: b.left >= r.left && b.right <= r.right && b.top >= r.top && b.bottom <= r.bottom, w: Math.round(b.width), h: Math.round(b.height), preset: document.getElementById('preset-look').value, look: [...document.body.classList].filter(c => c.startsWith('look-')).join() }; });
+		await show();
+		const looks = await p.evaluate(() => Object.entries(LOOKS)); check(looks.length === 18, 'settings: eighteen looks');
+		for (const [look, preset] of looks) {
+			await pick('color'); await p.locator('#look-prefs').selectOption(look); await sleep(400);
+			for (const n of names) { await pick(n); const s = await st(); check(s.n === 1 && s.right && s.in && !s.wide && s.look === 'look-' + look && s.preset === preset, `settings, ${look}: ${n}`, JSON.stringify(s)); if (SHOTS) await p.locator('#prefs').screenshot({ path: `${SHOTS}/look-${look}-${n}.png` }); }
+			const ui = await p.evaluate(() => { const g = i => document.getElementById(i), b = document.querySelector('.panel.bottom'), l = b.lastElementChild.getBoundingClientRect(), r = g('playerbox').getBoundingClientRect(); return { fits: l.right <= r.right && b.scrollWidth <= b.clientWidth + 1, pixel: g('svg-chat').getAttribute('viewBox') === '0 0 15 15', bar: getComputedStyle(b).backgroundColor + getComputedStyle(b).backgroundImage.slice(0, 40) }; });
+			check(ui.fits && ui.pixel === (look === 'pixel'), `player, ${look}: buttons fit, right icons`, JSON.stringify(ui)); if (SHOTS) await p.screenshot({ path: `${SHOTS}/player-${look}.png` });
+			await p.setViewportSize({ width: 640, height: 480 }); await sleep(500); const s = await st(); check(s.in && !s.right && s.n === 1, `settings, ${look}: one column in a narrow player`, JSON.stringify(s)); if (SHOTS) await p.screenshot({ path: `${SHOTS}/look-${look}-narrow.png` }); await p.setViewportSize({ width: 1280, height: 720 }); await sleep(500);
+		}
+		await pick('color'); await p.locator('#look-prefs').selectOption('neon');
+		await sleep(700); await p.reload(); await sleep(5000); await show(); check((await st()).look === 'look-neon', 'settings: Neon is remembered');
+		await p.setViewportSize({ width: 640, height: 480 }); await sleep(700); const s = await st(); check(s.in && !s.right && s.n === 1, 'settings: one column in a narrow player', JSON.stringify(s)); if (SHOTS) await p.screenshot({ path: `${SHOTS}/look-narrow.png` });
+		await p.setViewportSize({ width: 1280, height: 420 }); await sleep(700); await pick('chat'); const s2 = await st(); check(s2.in && s2.right, 'settings: fit a low player', JSON.stringify(s2)); if (SHOTS) await p.screenshot({ path: `${SHOTS}/look-low.png` });
+		await p.setViewportSize({ width: 1280, height: 720 }); await sleep(500); await pick('color'); await p.locator('#sColorSelection').evaluate(e => { e.value = '#ff0000'; e.dispatchEvent(new Event('input', { bubbles: true })); e.dispatchEvent(new Event('change', { bubbles: true })); });
+		await p.locator('#look-prefs').selectOption('subtle'); await sleep(300); const s3 = await st(); check(s3.look === 'look-subtle' && s3.preset === 'J0123' && await p.evaluate(() => document.getElementById('sColorSelection').value === '#ff0000'), 'settings: own colors stay when the look changes', JSON.stringify(s3));
+		check(await p.locator('#themecolors').isVisible() && !await p.locator('#preset-look').isVisible(), 'settings: one list of themes, and a button for the colors'); if (SHOTS) await p.locator('#prefs').screenshot({ path: `${SHOTS}/own-colors.png` });
+		await p.locator('#themecolors').click(); await sleep(300); const s4 = await st(); check(s4.preset === 'J0122' && !await p.locator('#themecolors').isVisible() && await p.evaluate(() => document.getElementById('sColorSelection').value !== '#ff0000'), 'settings: back to the colors of the theme', JSON.stringify(s4));
+		await sw.evaluate(() => chrome.storage.local.set({ sLookSettings: 'synthwave', sPresetSelected_Look: 'J0847' })); await p.reload(); await sleep(5000); await show(); await pick('color'); const s5 = await st(); check(s5.look === 'look-synthwave' && s5.preset === 'J0857' && !await p.locator('#themecolors').isVisible(), 'settings: colors of another theme are put right', JSON.stringify(s5));
+		await p.locator('#look-prefs').click(); await sleep(300); await p.keyboard.press('ArrowDown'); await p.keyboard.press('Enter'); await sleep(500); const s6 = await st(); check(s6.look === 'look-crt' && s6.preset === 'J0858', 'settings: another theme with the keyboard', JSON.stringify(s6)); await p.locator('#look-prefs').selectOption('subtle'); await sleep(700);
+		check(!p.errors.length, 'settings: no errors', p.errors.join()); await p.close();
+	},
+	async move() {
+		const p = await open('fmp4'); await sleep(5000);
+		const show = async () => { await p.mouse.move(300, 200); await p.mouse.move(320, 220); await sleep(200); await p.locator('.panel [data-wnd-flip=prefs]').first().click(); await sleep(500); };
+		const box = () => p.evaluate(() => { const r = document.getElementById('prefs').getBoundingClientRect(), b = document.getElementById('playerbox').getBoundingClientRect(); return { x: r.left, y: r.top, in: r.left >= b.left && r.top >= b.top && r.right <= b.right && r.bottom <= b.bottom }; });
+		const drag = async (dx, dy) => { const b = await p.locator('#prefs .prefs-move').boundingBox(); const x = b.x + b.width / 2, y = b.y + b.height / 2; await p.mouse.move(x, y); await p.mouse.down(); await p.mouse.move(x + dx / 2, y + dy / 2); await sleep(60); await p.mouse.move(x + dx, y + dy); await sleep(60); await p.mouse.up(); await sleep(300); };
+		await show(); const a = await box(); await drag(-250, -120); const b = await box();
+		check(Math.abs(b.x - a.x + 250) < 3 && Math.abs(b.y - a.y + 120) < 3, 'settings: can be dragged', JSON.stringify([a, b])); if (SHOTS) await p.screenshot({ path: `${SHOTS}/move.png` });
+		await drag(-3000, -3000); const c = await box(); check(c.in, 'settings: stay inside the player', JSON.stringify(c));
+		for (const n of await p.locator('#prefs .headersettings').all()) { await n.click(); await sleep(400); const d = await box(); if (!d.in) check(false, 'settings: a longer page stays inside', JSON.stringify(d)); }
+		await sleep(700); await p.reload(); await sleep(5000); await show(); const e = await box(); check(Math.abs(e.x - c.x) < 3 && e.in, 'settings: the place is remembered', JSON.stringify(e));
+		await p.setViewportSize({ width: 900, height: 600 }); await sleep(500); check((await box()).in, 'settings: stay inside a smaller window', JSON.stringify(await box())); await p.setViewportSize({ width: 1280, height: 720 }); await sleep(400);
+		const h = await p.locator('#prefs .prefs-move').boundingBox(); await p.mouse.dblclick(h.x + 40, h.y + 6); await sleep(400); const f = await box(); check(Math.abs(f.x - a.x) < 3 && Math.abs(f.y - a.y) < 3, 'settings: a double click puts them back', JSON.stringify(f));
+		const from = async (x, y, dx = -120, dy = -80) => { const g = await box(); await p.mouse.move(x, y); await p.mouse.down(); await p.mouse.move(x + dx / 2, y + dy / 2); await sleep(60); await p.mouse.move(x + dx, y + dy); await sleep(60); await p.mouse.up(); await sleep(300); const k = await box(); return `${Math.round(k.x - g.x)},${Math.round(k.y - g.y)}`; };
+		for (const n of await p.locator('#prefs .headersettings').all()) { await n.click(); await sleep(300); const g = await p.locator('#prefs').boundingBox(); let r = await from(g.x + 40, g.y + g.height - 14); check(r === '-120,-80', 'settings: dragged by an empty spot', r); await p.locator('#prefs .prefs-move').dblclick(); await sleep(300); }
+		await p.locator('label[for=groupbasic]').click(); await sleep(300); const t = await p.locator('#prefs .setting-theName:visible').first().boundingBox(); let r = await from(t.x + 20, t.y + t.height / 2, 50, 60); check(r === '0,0', 'settings: not by text', r);
+		r = await from(t.x + t.width + 3, t.y + t.height / 2); check(r === '-120,-80', 'settings: dragged between text and control', r); await sleep(200); const q = await p.locator('label:has(#scaleimage)').boundingBox(); r = await from(q.x + q.width / 2, q.y + q.height / 2, -50, 30); check(r === '0,0', 'settings: not by a check box', r);
+		const w = await box(); await p.mouse.dblclick(w.x + 40, w.y + 330); await sleep(300); const w2 = await box(); check(Math.abs(w2.x - w.x) < 2 && Math.abs(w2.y - w.y) < 2, 'settings: a double click on an empty spot leaves them', JSON.stringify([w, w2]));
+		await p.keyboard.press('F1'); await sleep(600); const news = () => p.evaluate(() => { const r = document.getElementById('news').getBoundingClientRect(), b = document.getElementById('playerbox').getBoundingClientRect(); return { x: r.left, y: r.top, w: r.width, h: r.height, shown: r.height > 0, in: r.left >= b.left && r.top >= b.top && r.right <= b.right && r.bottom <= b.bottom }; });
+		const pull = async (x, y) => { const g = await news(); await p.mouse.move(x, y); await p.mouse.down(); await p.mouse.move(x - 50, y - 10); await sleep(60); await p.mouse.move(x - 100, y - 20); await sleep(60); await p.mouse.up(); await sleep(300); const k = await news(); return `${Math.round(k.x - g.x)}`; };
+		let g = await news(); check(g.shown && g.in, 'help: opens inside', JSON.stringify(g)); if (SHOTS) await p.screenshot({ path: `${SHOTS}/help.png` });
+		r = await pull(g.x + g.w / 2, g.y + 9); check(r === '-100', 'help: dragged by the bar', r); g = await news(); r = await pull(g.x + g.w - 5, g.y + g.h - 5); check(r === '-100', 'help: dragged by an empty spot', r); g = await news(); check(g.in, 'help: stays inside', JSON.stringify(g));
+		{ const t = await p.evaluate(() => { const n = document.createTreeWalker(document.querySelector('#textnews p,#textnews li'), NodeFilter.SHOW_TEXT).nextNode(), a = document.createRange(); a.selectNodeContents(n); const q = a.getClientRects()[0]; return { x: q.left + q.width / 2, y: q.top + q.height / 2 }; }); r = await pull(t.x, t.y); check(r === '0', 'help: not by text', r); }
+		check(!p.errors.length, 'settings: no errors', p.errors.join()); await p.close();
+	},
+	async sound() {
+		const p = await ctx.newPage(); p.on('pageerror', e => check(false, 'sound', String(e)));
+		// Measures what reaches the speakers.
+		await p.addInitScript(TAP);
+		const load = async () => { await p.goto(`chrome-extension://${id}/player.html?channel=fmp4`); await sleep(7000); };
+		const level = async () => { await sleep(1200); return p.evaluate(() => window.soundLevel()); };
+		const st = () => p.evaluate(() => ({ t: document.getElementById('eye').currentTime, on: document.body.classList.contains('soundon'), even: document.getElementById('sound-even').checked, b: [...document.querySelectorAll('[data-sound-band]')].map(e => e.value).join(), label: document.getElementById('sound-channel').textContent }));
+		const openWnd = async n => { await p.mouse.move(300, 200); await sleep(250); await p.mouse.move(320, 220); await sleep(100); await p.locator(`#toggle${n}`).click(); await sleep(400); };
+		await load(); let s = await st();
+		check(!s.on && !s.even && s.b === '0,0,0,0,0' && await p.evaluate(() => window.soundTaps) === 0, 'sound: untouched at first', JSON.stringify(s));
+		await openWnd('sound');
+		const gap = await p.evaluate(() => document.getElementById('sound').getBoundingClientRect().left - document.getElementById('togglesound').getBoundingClientRect().left);
+		check(Math.abs(gap) < 12, 'sound: opens above its button', gap);
+		await p.locator('[data-sound-preset=bass]').click(); const flat = await level();
+		await p.evaluate(() => { const e = document.querySelectorAll('[data-sound-band]')[1]; e.value = -12; e.dispatchEvent(new Event('input')); }); const low = await level();
+		check(flat > -60 && low < flat - 4, 'sound: a slider changes the sound', `${flat} ${low}`);
+		await p.locator('[data-sound-preset=off]').click(); await sleep(300); await p.locator('[data-sound-preset=voices]').click();
+		await p.evaluate(() => { const e = document.getElementById('eye'); e.volume = .1; }); const before = await level();
+		await p.locator('.sound-even >> nth=0').click(); const after = await level();
+		check(after > before + 3, 'sound: quiet sound gets louder, also at a low volume', `${before} ${after}`);
+		if (SHOTS) await p.screenshot({ path: `${SHOTS}/sound.png` });
+		const t1 = await st(); await sleep(2000); const t2 = await st(); check(t2.t - t1.t > 1.5, 'sound: the video keeps playing');
+		await load(); s = await st(); check(s.on && s.even && s.b === '-2,0,3,4,1' && s.t > 1 && s.label.includes('fmp4'), 'sound: remembered for the channel', JSON.stringify(s));
+		await p.mouse.click(400, 300); await sleep(300); check(await level() > -60, 'sound: plays after a reload', await level());
+		await p.goto(`chrome-extension://${id}/player.html?channel=ts`); await sleep(6000); s = await st(); check(!s.on && s.b === '0,0,0,0,0', 'sound: other channels are untouched', JSON.stringify(s));
+		// The sleep timer evens out the sound while it runs, unless that is turned off.
+		await openWnd('sleep'); if (SHOTS) await p.screenshot({ path: `${SHOTS}/sound-sleep.png` });
+		await p.locator('[data-sleep="60"]').click(); await sleep(400); s = await st(); check(s.even && s.on, 'sound: evened out for the sleep timer', JSON.stringify(s));
+		await openWnd('sleep'); await p.locator('.sleep-even').click(); await sleep(900); s = await st(); check(!s.even && !s.on, 'sound: not evened out when that is turned off', JSON.stringify(s));
+		await p.reload(); await sleep(6000); s = await st(); check(!s.even && !await p.evaluate(() => document.getElementById('sleep-evensound').checked), 'sound: that choice is remembered', JSON.stringify(s));
+		await openWnd('sleep'); await p.locator('.sleep-even').click(); await sleep(900); check((await st()).even, 'sound: and can be turned on again');
+		await openWnd('sound'); await p.locator('.sound-even >> nth=0').click(); await sleep(500); check(!(await st()).even, 'sound: can be turned off for this time');
+		const kept = await p.evaluate(() => new Promise(r => chrome.storage.local.get(null, r))); check(!kept['oSound:ts'] && kept['oSound:fmp4'].bEven, 'sound: the sleep timer does not change what is saved', Object.keys(kept).filter(k => k.startsWith('oSound')).join());
+		await p.close();
+	},
 	async sleep() {
 		const p = await ctx.newPage();
 		p.on('pageerror', e => check(false, 'sleep timer', String(e)));
@@ -492,7 +778,8 @@ const jobs = {
 		const openMenu = async () => { await p.mouse.move(100, 300); await sleep(250); await p.mouse.move(180, 380); await sleep(100); await pane(0).locator('#togglesleep').click(); await sleep(400); };
 		await openMenu();
 		const gap = await p.evaluate(() => { const d = document.querySelector('.pane').contentDocument; return d.getElementById('sleep').getBoundingClientRect().left - d.getElementById('togglesleep').getBoundingClientRect().left; });
-		check(Math.abs(gap) < 12, 'sleep timer: opens above its button', gap);
+		const edge = await p.evaluate(() => { const d = document.querySelector('.pane').contentDocument; return d.getElementById('playerbox').getBoundingClientRect().right - d.getElementById('sleep').getBoundingClientRect().right; });
+		check(Math.abs(gap) < 12 || edge >= 0 && edge < 12, 'sleep timer: opens above its button, or at the edge', `${gap} ${edge}`);
 		if (SHOTS) await p.screenshot({ path: `${SHOTS}/sleep.png` });
 		await pane(0).locator('[data-sleep="60"]').click(); await sleep(300);
 		check(await each('left') === '60 min,60 min', 'sleep timer: set for all streams', await each('left'));
@@ -540,7 +827,7 @@ const jobs = {
 const run = n => want(n) && jobs[n]().catch(e => check(false, n, e.stack));
 await Promise.all(['ts', 'fmp4', 'hevc', 'redirect'].map(run));
 await Promise.all(['ads', 'adsboth'].map(run));
-for (const n of ['followed', 'float', 'menu', 'offline', 'raid', 'host', 'home', 'icon', 'banners', 'kick', 'youtube', 'tiktok', 'audio', 'alerts', 'chats', 'sleep', 'ui', 'login', 'av1', 'uhd']) await run(n); // software decoding needs the processor to itself
+for (const n of ['followed', 'float', 'menu', 'offline', 'raid', 'host', 'home', 'icon', 'banners', 'kick', 'youtube', 'tiktok', 'audio', 'alerts', 'stuck', 'notice', 'clicks', 'agree', 'contrast', 'slow', 'chats', 'sleep', 'sound', 'move', 'moon', 'looks', 'loader', 'slept', 'ui', 'login', 'av1', 'uhd']) await run(n); // software decoding needs the processor to itself
 check(seen.headers.length && seen.headers.every(h => h.origin === 'https://www.twitch.tv'), 'Origin header', JSON.stringify(seen.headers.at(-1)));
 console.log('codecs asked for:', seen.usher.at(-1)?.codecs.join());
 await ctx.close(); server.close(); fs.rmSync(tmp, { recursive: true, force: true });

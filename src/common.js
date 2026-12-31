@@ -40,6 +40,11 @@ const STEP_DECREASE_VOLUME_KEYBOARD = 2;
 // What to do when the streamer raids another channel.
 const RAID_ASK = 0, RAID_FOLLOW = 1, RAID_STAY = 2;
 
+// What a click on the video does. CLICK_AS_WHEEL: until 1.6.0 the middle button went with bChangeVolumeWheel.
+const CLICK_AS_WHEEL = -1, CLICK_NOTHING = 0, CLICK_PAUSE = 1, CLICK_MUTE = 2, CLICK_FULLSCREEN = 3, CLICK_MENU = 4, CLICK_CHAT = 5;
+
+const CLICKS = [ CLICK_NOTHING, CLICK_PAUSE, CLICK_MUTE, CLICK_FULLSCREEN, CLICK_MENU, CLICK_CHAT ];
+
 const CHAT_UNLOADED = 0;
 
 const CHAT_HIDDEN = 1;
@@ -368,6 +373,27 @@ const m_i18n = (() => {
 	};
 })();
 
+// The looks of the settings window, with the ready colors of the player that go with them.
+const LOOKS = {
+	subtle: 'J0122',
+	neon: 'J0829',
+	glass: 'J0846',
+	terminal: 'J0847',
+	night: 'J0848',
+	pixel: 'J0849',
+	paper: 'J0850',
+	sunset: 'J0851',
+	sakura: 'J0852',
+	wood: 'J0853',
+	frost: 'J0856',
+	synthwave: 'J0857',
+	crt: 'J0858',
+	ink: 'J0859',
+	ocean: 'J0860',
+	fire: 'J0861',
+	christmas: 'J0882',
+	summer: 'J0883'
+};
 const m_Settings = (() => {
 	const VERSION_SETTINGS = 2;
 	const _mapPresetsBuffering = new Map([ [ 'J0126', {
@@ -386,7 +412,7 @@ const m_Settings = (() => {
 		nSizeBuffer: 9.5,
 		nStretchBuffer: 30
 	} ] ]);
-	const _mapPresetsLook = new Map([ [ 'J0122', {
+	const _mapPresetsLook = new Map([ [ LOOKS.subtle, {
 		sColorBackground: '#282828',
 		sColorGradient: '#d4d4d4',
 		sColorButtons: '#d3be96',
@@ -414,6 +440,125 @@ const m_Settings = (() => {
 		sColorHeader: '#baccda',
 		sColorSelection: '#6cb6ff',
 		nTransparency: 20
+	} ], [ LOOKS.neon, {
+		sColorBackground: '#141a30',
+		sColorGradient: '#00e5d0',
+		sColorButtons: '#00e5d0',
+		sColorHeader: '#ff3ea5',
+		sColorSelection: '#00e5d0',
+		nTransparency: 15
+	} ], [ LOOKS.glass, {
+		sColorBackground: '#1f3a5f',
+		sColorGradient: '#cfe6ff',
+		sColorButtons: '#ffffff',
+		sColorHeader: '#cfe6ff',
+		sColorSelection: '#8fd0ff',
+		nTransparency: 30
+	} ], [ LOOKS.terminal, {
+		sColorBackground: '#06210f',
+		sColorGradient: '#3dff7c',
+		sColorButtons: '#7dffa6',
+		sColorHeader: '#b6ffce',
+		sColorSelection: '#3dff7c',
+		nTransparency: 15
+	} ], [ LOOKS.night, {
+		sColorBackground: '#24160e',
+		sColorGradient: '#ffb454',
+		sColorButtons: '#d9a679',
+		sColorHeader: '#c99a72',
+		sColorSelection: '#ffc98f',
+		nTransparency: 15
+	} ], [ LOOKS.pixel, {
+		sColorBackground: '#1b1f5e',
+		sColorGradient: '#6d78f0',
+		sColorButtons: '#ffffff',
+		sColorHeader: '#9fb0ff',
+		sColorSelection: '#ffe14d',
+		nTransparency: 10
+	} ], [ LOOKS.paper, {
+		sColorBackground: '#3a3732',
+		sColorGradient: '#f7f5f0',
+		sColorButtons: '#f7f5f0',
+		sColorHeader: '#f0d9cf',
+		sColorSelection: '#f08a6e',
+		nTransparency: 15
+	} ], [ LOOKS.sunset, {
+		sColorBackground: '#2d0f4e',
+		sColorGradient: '#ff4fa2',
+		sColorButtons: '#ffd0a0',
+		sColorHeader: '#ffc7e6',
+		sColorSelection: '#ffb13d',
+		nTransparency: 15
+	} ], [ LOOKS.sakura, {
+		sColorBackground: '#4a182e',
+		sColorGradient: '#ffc4d8',
+		sColorButtons: '#ffd6e4',
+		sColorHeader: '#ffd6e3',
+		sColorSelection: '#ff8fb8',
+		nTransparency: 10
+	} ], [ LOOKS.wood, {
+		sColorBackground: '#3a1e0e',
+		sColorGradient: '#ffd9a0',
+		sColorButtons: '#ffe9c6',
+		sColorHeader: '#ffe9c6',
+		sColorSelection: '#f0c878',
+		nTransparency: 10
+	} ], [ LOOKS.frost, {
+		sColorBackground: '#17415f',
+		sColorGradient: '#ffffff',
+		sColorButtons: '#7cc0ea',
+		sColorHeader: '#bfe3f7',
+		sColorSelection: '#6fc8ff',
+		nTransparency: 10
+	} ], [ LOOKS.synthwave, {
+		sColorBackground: '#1f0047',
+		sColorGradient: '#ff2fd0',
+		sColorButtons: '#7df9ff',
+		sColorHeader: '#f3d9ff',
+		sColorSelection: '#ff2fd0',
+		nTransparency: 10
+	} ], [ LOOKS.crt, {
+		sColorBackground: '#032410',
+		sColorGradient: '#59ff8a',
+		sColorButtons: '#8dffb0',
+		sColorHeader: '#8dffb0',
+		sColorSelection: '#59ff8a',
+		nTransparency: 10
+	} ], [ LOOKS.ink, {
+		sColorBackground: '#3a3732',
+		sColorGradient: '#f6eed9',
+		sColorButtons: '#f6eed9',
+		sColorHeader: '#f6eed9',
+		sColorSelection: '#f0cf62',
+		nTransparency: 10
+	} ], [ LOOKS.ocean, {
+		sColorBackground: '#022a35',
+		sColorGradient: '#35d6c6',
+		sColorButtons: '#c9fff5',
+		sColorHeader: '#c9fff5',
+		sColorSelection: '#3dffd0',
+		nTransparency: 10
+	} ], [ LOOKS.fire, {
+		sColorBackground: '#0a0504',
+		sColorGradient: '#ff6a1a',
+		sColorButtons: '#ffb347',
+		sColorHeader: '#ffe3c4',
+		sColorSelection: '#ff7a1a',
+		nTransparency: 10
+	} ], [ LOOKS.christmas, {
+		sColorBackground: '#0c3b22',
+		sColorGradient: '#d9ab4f',
+		sColorButtons: '#e9c46a',
+		sColorHeader: '#fff4dc',
+		sColorSelection: '#ffd45e',
+		nTransparency: 10
+	} ], [ LOOKS.summer, {
+		sColorBackground: '#2f5a28',
+		sColorGradient: '#ffffff',
+		sColorButtons: '#5a9a3c',
+		sColorHeader: '#547048',
+		sColorSelection: '#ffd23d',
+		nTransparency: 10
 	} ] ]);
 	const _aoMetadataPresets = [ {
 		mapData: _mapPresetsBuffering,
@@ -484,6 +629,8 @@ const m_Settings = (() => {
 		sIdAudioDevice: Setting.Create(''),
 		sTitleVariant: Setting.Create('CoolCmd'),
 		nBitrateVariant: Setting.Create(MAX_VALUE_SETTINGS),
+		bSlowComputer: Setting.Create(false),
+		sTitleVariantSlow: Setting.Create('CoolCmd'), // chosen while bSlowComputer is on
 		nDurationReplay2: Setting.CreateRange(60, MIN_DURATION_REPLAY, MAX_DURATION_REPLAY, 'J0124'),
 		bScaleImage: Setting.Create(true),
 		nStateChat: Setting.CreateEnum(CHAT_PANEL, [ CHAT_UNLOADED, CHAT_HIDDEN, CHAT_PANEL ]),
@@ -507,20 +654,31 @@ const m_Settings = (() => {
 		bReadDeletedChat: Setting.Create(true),
 		bAutoClaimPoints: Setting.Create(true),
 		bHideBonusBanner: Setting.Create(false),
+		bEvenSoundForSleep: Setting.Create(true),
 		nFollowRaid: Setting.CreateEnum(RAID_ASK, [ RAID_ASK, RAID_FOLLOW, RAID_STAY ]),
 		nSizeInterface: Setting.CreateRange(isMobileDevice() ? 115 : 100, 50, 200),
 		nIntervalAutoHide: Setting.CreateRange(4, .5, 60),
 		bAnimationInterface: Setting.Create(!isMobileDevice()),
+		nClickLeft: Setting.CreateEnum(CLICK_NOTHING, CLICKS),
+		nClickDouble: Setting.CreateEnum(CLICK_FULLSCREEN, CLICKS),
+		nClickMiddle: Setting.CreateEnum(CLICK_AS_WHEEL, [ CLICK_AS_WHEEL, ...CLICKS ]),
+		nClickRight: Setting.CreateEnum(CLICK_MENU, CLICKS),
 		bChangeVolumeWheel: Setting.Create(true),
 		nStepChangeVolumeWheel: Setting.CreateRange(5, -10, 10),
 		bShowStats: Setting.Create(false),
+		// Where the viewer dragged the settings window, from the right and the bottom. -1: not moved.
+		nPrefsRight: Setting.CreateRange(-1, -1, 1e4),
+		nPrefsBottom: Setting.CreateRange(-1, -1, 1e4),
+		nNewsRight: Setting.CreateRange(-1, -1, 1e4),
+		nNewsBottom: Setting.CreateRange(-1, -1, 1e4),
 		sPresetSelected_Buffering: Setting.Create('J0127'),
 		bPresetFilled_Buffering: Setting.Create(false),
 		cConcurrentDownloads: Setting.CreateRange(0, 1, 3),
 		nStartPlayback: Setting.CreateRange(0, MIN_SIZE_BUFFER, MAX_SIZE_BUFFER),
 		nSizeBuffer: Setting.CreateRange(0, MIN_SIZE_BUFFER, MAX_SIZE_BUFFER),
 		nStretchBuffer: Setting.CreateRange(0, MIN_STRETCH_BUFFER, MAX_STRETCH_BUFFER),
-		sPresetSelected_Look: Setting.Create('J0122'),
+		sLookSettings: Setting.CreateEnum('subtle', Object.keys(LOOKS)),
+		sPresetSelected_Look: Setting.Create(LOOKS.subtle),
 		bPresetFilled_Look: Setting.Create(false),
 		sColorBackground: Setting.Create(''),
 		sColorGradient: Setting.Create('#ffffff'),
@@ -600,7 +758,7 @@ const m_Settings = (() => {
 				}
 			}
 		}
-		if (oSettings.nStateClosedChat !== oSettings.nStateChat && (oSettings.nStateChat === CHAT_UNLOADED || oSettings.nStateChat === CHAT_HIDDEN)) {
+		if (!oSettings.bSlowComputer && oSettings.nStateClosedChat !== oSettings.nStateChat && (oSettings.nStateChat === CHAT_UNLOADED || oSettings.nStateChat === CHAT_HIDDEN)) {
 			oSave.nStateClosedChat = oSettings.nStateClosedChat = oSettings.nStateChat;
 		}
 		if (oSettings.nVersionSettings === VERSION_SETTINGS) {

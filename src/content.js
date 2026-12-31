@@ -14,6 +14,13 @@ let g_sCodeChannel = '';
 
 let g_bInProgressBroadcast = false;
 
+// Chrome: see agreed.js. Before the viewer has agreed, no channel is looked up. The first channel page opens the
+// player, which asks; after "Not now" only the button does.
+let g_oAgreed = {
+	bAgreed: false,
+	bDeclined: true
+};
+
 const m_Debug = {
 	FinishWorkAndShowMessage: finishWork,
 	CaughtException: finishWork
@@ -83,7 +90,7 @@ function parseUrl(oUrl) {
 }
 
 function requestStateChannel(oParsedUrl) {
-	if (!oParsedUrl.bCanRedirect || !m_Settings.Get('bAutoRedirectionAllowed')) {
+	if (!g_oAgreed.bAgreed || !oParsedUrl.bCanRedirect || !m_Settings.Get('bAutoRedirectionAllowed')) {
 		return;
 	}
 	if (!g_oRequest && g_sCodeChannel === oParsedUrl.sCodeChannel && performance.now() - g_nLastCheck < STORE_STATE_CHANNEL) {
@@ -104,6 +111,12 @@ function changedUrlPage(sWay) {
 	if (!g_oParsedUrl.bCanRedirect || !m_Settings.Get('bAutoRedirectionAllowed')) {
 		if (g_nLastCheck === -2) {
 			g_nLastCheck = -1;
+		}
+		return;
+	}
+	if (!g_oAgreed.bAgreed) {
+		if (!g_oAgreed.bDeclined) {
+			redirectByOurPlayer(g_oParsedUrl.sCodeChannel);
 		}
 		return;
 	}
@@ -762,7 +775,15 @@ AddHandlerExceptions(() => {
 	window.addEventListener(sEvent, handlePointerDownAndClick, true);
 	window.addEventListener('click', handlePointerDownAndClick, true);
 	window.addEventListener('popstate', handlePopState);
-	m_Settings.Restore().then(() => {
+	Promise.all([ getAgreed(), m_Settings.Restore() ]).then(([ oAgreed ]) => {
+		g_oAgreed = oAgreed;
+		chrome.storage.onChanged.addListener((oChanges, sArea) => {
+			if (sArea === 'local' && (oChanges.nAgreed || oChanges.bAgreeDeclined)) {
+				getAgreed().then(oNew => {
+					g_oAgreed = oNew;
+				});
+			}
+		});
 		changedUrlPage('LOAD');
 		window.addEventListener('tw5-pushstate', handlePushState);
 		// The page-context half lives in page-nav.js; it stays passive until told to start.

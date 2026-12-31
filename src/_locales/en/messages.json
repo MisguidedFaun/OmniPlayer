@@ -353,16 +353,19 @@
 		"message": "Playback"
 	},
 	"F0562": {
-		"message": "Colors"
+		"message": "Colors / Themes"
 	},
 	"F0563": {
 		"message": "Buffering"
 	},
 	"F0564": {
-		"message": "Player color theme"
+		"message": "You use your own colors"
+	},
+	"F0565": {
+		"message": "Use the theme's"
 	},
 	"A0565": {
-		"message": "To set your own colors, select the suitable theme, then open the “Colors” settings group. All changes will be saved in the “Customizable” theme."
+		"message": "Replace the colors that you chose with those of the theme"
 	},
 	"F0566": {
 		"message": "Background color"
@@ -379,12 +382,6 @@
 	"F0570": {
 		"message": "Transparency, %"
 	},
-	"F0571": {
-		"message": "Check"
-	},
-	"A0572": {
-		"message": "Check the legibility of the interface elements and the readability of the text.\n\nTo leave the background intact, click this button while holding down the SHIFT key on the keyboard."
-	},
 	"F0573": {
 		"message": "Buffer fullness, s"
 	},
@@ -392,7 +389,7 @@
 		"message": "Change volume by mouse wheel"
 	},
 	"A0575": {
-		"message": "Pressing the mouse wheel will mute the sound. Rotating the mouse wheel (and sometimes vertical swiping) will change the volume by specified percentage.\n\nOnly mute — handle pressing the wheel and ignore its rotation."
+		"message": "Rotating the mouse wheel (and sometimes vertical swiping) will change the volume by specified percentage."
 	},
 	"F0576": {
 		"message": "No"
@@ -644,9 +641,6 @@
 	},
 	"A0672": {
 		"message": "Toggle Picture-in-Picture mode.\nThe SHIFT+ENTER on the keyboard."
-	},
-	"F0679": {
-		"message": "Only mute"
 	},
 	"F0680": {
 		"message": "<strong>The version of the installed extension $FULL_EXTENSION_NAME$ is outdated.</strong> To update this extension, you need to update your browser first.",
@@ -917,13 +911,13 @@
 		"message": "Going there in a few seconds"
 	},
 	"A0796": {
-		"message": "Hide this banner for good. The player's Chat settings can show it again"
+		"message": "Fold this banner away. The arrow stays and shows it again"
 	},
 	"F0797": {
-		"message": "Hide Bonus Round banner"
+		"message": "Fold Bonus Round banner"
 	},
 	"A0798": {
-		"message": "Hides the box above Twitch's chat with gift sub offers, top gifters and goals"
+		"message": "Folds away the box above Twitch's chat with gift sub offers, top gifters and goals. The small arrow there shows it again"
 	},
 	"J0799": {
 		"message": "Watching"
@@ -962,19 +956,19 @@
 		"message": "Chat"
 	},
 	"F1504": {
-		"message": "<p>The bottom bar has buttons to hide the chat and to float it over the video. You can move and resize the floating chat and make it see-through.</p><p>In Settings, under <b>Chat</b>, you can change its place, its dark theme, BetterTTV and 7TV emotes, automatic claiming of channel points, and whether you can read deleted messages by clicking them. You can also hide the Bonus Round banner there.</p>"
+		"message": "<p>The bottom bar has buttons to hide the chat and to float it over the video. You can move and resize the floating chat and make it see-through.</p><p>In Settings, under <b>Chat</b>, you can change its place, its dark theme, BetterTTV and 7TV emotes, automatic claiming of channel points, and whether you can read deleted messages by clicking them. The small arrow under Twitch's Bonus Round banner folds the banner away and shows it again.</p>"
 	},
 	"J1504": {
 		"message": "Ads and quality"
 	},
 	"F1505": {
-		"message": "<p>During Twitch ads the picture drops to a lower quality without the ad, and goes back when the ad is over. YouTube streams play in YouTube's own player, with its ads.</p><p>Encrypted streams open in Twitch's own player. 1440p on Twitch usually needs you to be logged in.</p><p>For less delay, choose <b>Good</b> under Settings, <b>Connection quality</b>. If the picture often stops, choose <b>Bad</b>. Red scissors at the top right mean that a few seconds were skipped to catch up.</p>"
+		"message": "<p>During Twitch ads the picture drops to a lower quality without the ad, and goes back when the ad is over. YouTube streams play in YouTube's own player, with its ads.</p><p>Encrypted streams open in Twitch's own player. 1440p on Twitch usually needs you to be logged in.</p><p>For less delay, choose <b>Good</b> under Settings, <b>Connection quality</b>. If the picture often stops, choose <b>Bad</b>. On a slow computer, turn on <b>Slow computer</b> under Settings, <b>Playback</b>. Red scissors at the top right mean that a few seconds were skipped to catch up.</p>"
 	},
 	"J1505": {
 		"message": "Good to know"
 	},
 	"F1506": {
-		"message": "<p>Next to the stream's time are the sleep timer and the audio-only button. When a Twitch or Kick streamer raids or hosts someone, OmniPlayer asks if you want to follow. Settings, <b>Playback</b>, can do it automatically or never.</p><p>When a stream ends, leave the page open: it plays again when the stream comes back.</p>"
+		"message": "<p>The button after the volume slider evens out loud and quiet parts and has an equalizer. It remembers both for each channel. While the sleep timer runs, loud moments are softened too, unless you turn that off in the sleep timer's menu. YouTube does not have it, because YouTube's own player is used there.</p><p>Next to the stream's time are the sleep timer and the audio-only button. When a Twitch or Kick streamer raids or hosts someone, OmniPlayer asks if you want to follow. Settings, <b>Playback</b>, can do it automatically or never. You can move the settings window and this help by the bar at the top, or by any empty spot.</p><p>When a stream ends, leave the page open: it plays again when the stream comes back.</p>"
 	},
 	"J1506": {
 		"message": "Keyboard"
@@ -1011,5 +1005,257 @@
 	},
 	"F0811": {
 		"message": "Support OmniPlayer"
+	},
+	"A0812": {
+		"message": "Sound: even out loud and quiet parts, equalizer"
+	},
+	"F0813": {
+		"message": "Even out loud and quiet parts"
+	},
+	"F0814": {
+		"message": "Quiet talking gets louder, sudden loud moments get softer."
+	},
+	"F0815": {
+		"message": "Off"
+	},
+	"F0816": {
+		"message": "Voices"
+	},
+	"F0817": {
+		"message": "Music"
+	},
+	"F0818": {
+		"message": "Bass"
+	},
+	"F0819": {
+		"message": "Bass"
+	},
+	"F0820": {
+		"message": "Low"
+	},
+	"F0821": {
+		"message": "Middle"
+	},
+	"F0822": {
+		"message": "High"
+	},
+	"F0823": {
+		"message": "Treble"
+	},
+	"J0824": {
+		"message": "Saved for %"
+	},
+	"F0825": {
+		"message": "Equalizer"
+	},
+	"F0826": {
+		"message": "Soften loud moments meanwhile"
+	},
+	"A0827": {
+		"message": "Show the banner"
+	},
+	"A0828": {
+		"message": "Drag to move the window, here or by any empty spot in it. Double-click here to put it back in the corner"
+	},
+	"J0829": {
+		"message": "Neon"
+	},
+	"F0830": {
+		"message": "Theme of the player"
+	},
+	"J0831": {
+		"message": "Subtle"
+	},
+	"A0833": {
+		"message": "Also changes the colors below to match, unless you chose your own"
+	},
+	"F0834": {
+		"message": "The sleep timer stopped the stream"
+	},
+	"F0835": {
+		"message": "Watch live"
+	},
+	"F0836": {
+		"message": "Not asleep yet? Keep playing for"
+	},
+	"J0837": {
+		"message": "Continue from %"
+	},
+	"J0838": {
+		"message": "At %"
+	},
+	"J0839": {
+		"message": "The stream has ended since."
+	},
+	"J0840": {
+		"message": "The recording opens on % in a new tab, at the place where you stopped."
+	},
+	"J0841": {
+		"message": "There is no recording of this stream, so you cannot continue from %."
+	},
+	"J0842": {
+		"message": "Continue works if the channel lets viewers rewind."
+	},
+	"J0843": {
+		"message": "The recording opens on YouTube in a new tab."
+	},
+	"J0844": {
+		"message": "Open the recording"
+	},
+	"J0845": {
+		"message": "There are no recordings on TikTok, so you cannot continue from %."
+	},
+	"J0846": {
+		"message": "Glass"
+	},
+	"J0847": {
+		"message": "Terminal"
+	},
+	"J0848": {
+		"message": "Night"
+	},
+	"J0849": {
+		"message": "Pixel"
+	},
+	"J0850": {
+		"message": "Paper"
+	},
+	"J0851": {
+		"message": "Sunset"
+	},
+	"J0852": {
+		"message": "Sakura"
+	},
+	"J0853": {
+		"message": "Wood"
+	},
+	"F0854": {
+		"message": "Watch"
+	},
+	"F0855": {
+		"message": "Close"
+	},
+	"J0856": {
+		"message": "Nordic Frost"
+	},
+	"J0857": {
+		"message": "Synthwave"
+	},
+	"J0858": {
+		"message": "Retro CRT"
+	},
+	"J0859": {
+		"message": "Paper and Ink"
+	},
+	"J0860": {
+		"message": "Deep Ocean"
+	},
+	"J0861": {
+		"message": "Black Fire"
+	},
+	"F0862": {
+		"message": "Left click on the video"
+	},
+	"A0862": {
+		"message": "What a left click on the video does."
+	},
+	"F0863": {
+		"message": "Middle click on the video"
+	},
+	"A0863": {
+		"message": "What pressing the mouse wheel does"
+	},
+	"F0864": {
+		"message": "Right click on the video"
+	},
+	"A0864": {
+		"message": "What a right click on the video does. The menu also has a button in the bottom bar, and the X key opens it."
+	},
+	"F0865": {
+		"message": "Nothing"
+	},
+	"F0866": {
+		"message": "Pause or play"
+	},
+	"F0867": {
+		"message": "Mute or unmute"
+	},
+	"F0868": {
+		"message": "Full screen"
+	},
+	"F0869": {
+		"message": "Open the menu"
+	},
+	"F0870": {
+		"message": "Show or hide the chat"
+	},
+	"F0871": {
+		"message": "Before you start"
+	},
+	"F0872": {
+		"message": "OmniPlayer has no server of its own, and its developer receives nothing from you. To play streams, it uses:"
+	},
+	"F0873": {
+		"message": "Your sign-in on Twitch, Kick, YouTube and TikTok."
+	},
+	"F0874": {
+		"message": "Each site gets only its own sign-in, so that it knows it is you."
+	},
+	"F0875": {
+		"message": "The channels you open, follow or get alerts for."
+	},
+	"F0876": {
+		"message": "The names go to the site the channel is on, and for Kick also to Pusher, the service it uses for live messages. While you are signed in, Twitch is told what you are watching, so that channel points and drops work."
+	},
+	"F0877": {
+		"message": "If you turn on BetterTTV and 7TV emotes, those two get the channel’s number. Your settings stay in this browser."
+	},
+	"F0878": {
+		"message": "Agree and watch"
+	},
+	"F0879": {
+		"message": "Not now"
+	},
+	"F0880": {
+		"message": "Privacy policy"
+	},
+	"F0881": {
+		"message": "Double click on the video"
+	},
+	"A0881": {
+		"message": "What a double left click on the video does. If it does something, a single click waits a moment to see that it stays single."
+	},
+	"J0882": {
+		"message": "Christmas"
+	},
+	"J0883": {
+		"message": "Summer Flowers"
+	},
+	"F0884": {
+		"message": "Slow computer"
+	},
+	"A0884": {
+		"message": "Takes the place of a few settings while it is on: a new stream starts in at most 720p, a closed chat is unloaded, the themes and the interface do not move, and see-through parts are not blurred. You can still choose another video quality. Your own settings come back when you turn it off. YouTube chooses the quality by itself."
+	},
+	"F0885": {
+		"message": "Calmer for the computer: at most 720p, nothing moves in the player, and a closed chat uses no memory."
+	},
+	"F0886": {
+		"message": "The player keeps a few seconds of video ready, so that a short dip in your connection does not stop it. More means fewer pauses, but you are further behind the chat."
+	},
+	"F0887": {
+		"message": "How many pieces to fetch at once. Try more if the stream pauses."
+	},
+	"F0888": {
+		"message": "How much to load before a stream starts. Less starts faster."
+	},
+	"F0889": {
+		"message": "How much to load after a pause. More gives fewer pauses."
+	},
+	"F0890": {
+		"message": "How much extra may pile up before the player skips ahead."
+	},
+	"F0891": {
+		"message": "Not sure? Use “Connection quality” under Playback instead."
 	}
 }

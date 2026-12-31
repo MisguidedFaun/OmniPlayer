@@ -42,6 +42,9 @@ const m_TikTok = (() => {
 		if (g_bAudioOnly) {
 			return _aoVariants[_aoVariants.length - 1];
 		}
+		if (m_Slow.isOn()) {
+			return m_Slow.selectVariant(_aoVariants) || _aoVariants[0];
+		}
 		const sSaved = m_Settings.Get('sTitleVariant');
 		return _aoVariants.find(({sIdentifier}) => sIdentifier === sSaved)
 			// H.265 plays only on some computers, so it has to be chosen.
@@ -210,7 +213,7 @@ const m_TikTok = (() => {
 			const oVariant = _aoVariants[nVariant];
 			setAudioOnly(oVariant.bAudioOnly);
 			if (!oVariant.bAudioOnly) {
-				m_Settings.Change('sTitleVariant', oVariant.sIdentifier);
+				m_Settings.Change(m_Slow.isOn() ? 'sTitleVariantSlow' : 'sTitleVariant', oVariant.sIdentifier);
 			}
 			if (_oPlayer) {
 				play(false);
@@ -218,6 +221,9 @@ const m_TikTok = (() => {
 		},
 		ToggleAudioOnly() {
 			setAudioOnly(!g_bAudioOnly);
+			return this.reselect();
+		},
+		reselect() {
 			if (_oPlayer) {
 				play(false);
 			}

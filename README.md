@@ -23,8 +23,10 @@ It cannot play streams protected with DRM. Those are left to Twitch's own player
 | For | Download |
 | --- | --- |
 | Firefox | [OmniPlayer 1.5.0](https://github.com/MisguidedFaun/OmniPlayer/raw/main/downloads/omniplayer-firefox-1.5.0.xpi), signed by Mozilla |
-| Chrome, Edge, Brave | [OmniPlayer 1.6.0](https://github.com/MisguidedFaun/OmniPlayer/raw/main/downloads/omniplayer-chrome-1.6.0.zip) |
+| Chrome, Edge, Brave | [OmniPlayer in the Chrome Web Store](https://chromewebstore.google.com/detail/ddgkddnmpeihlkkcmnhnilldojiannlm) |
 | Android, Twitch only | [OmniPlayer 0.2.2](https://github.com/MisguidedFaun/OmniPlayer/raw/main/downloads/omniplayer-android-0.2.2.apk) |
+
+The code here is version 1.7.0. The Firefox download is older, so it does not have everything described below yet.
 
 To build the extension yourself, download this code, run `python3 build.py`, and look in the new `dist` folder.
 
@@ -36,9 +38,11 @@ New versions come from Mozilla by themselves once OmniPlayer is listed on Mozill
 next one here and add it the same way. Your settings stay.
 
 **Chrome** (116 or newer; also Edge, Brave and other Chromium browsers)
-1. Unzip the download into a folder you will keep.
-2. Open `chrome://extensions` and turn on **Developer mode**.
-3. Click **Load unpacked** and choose the folder.
+1. Open [OmniPlayer in the Chrome Web Store](https://chromewebstore.google.com/detail/ddgkddnmpeihlkkcmnhnilldojiannlm).
+2. Click **Add to Chrome**.
+
+New versions then come by themselves. If you loaded an earlier OmniPlayer from a folder, remove it on `chrome://extensions`.
+The store version starts with its own settings.
 
 Turn off the original Alternate Player first, because both take over Twitch channel pages.
 
@@ -89,7 +93,7 @@ this can stop working and need an update.
 - Split view shows up to four streams, with a grid layout for three and four.
 - The chat can float over the video, see-through, also in fullscreen. It can be moved and resized.
 - Channel points bonuses are claimed automatically, and deleted chat messages can be read by clicking the notice. Both can be turned off in the Chat settings.
-- Sleep timer: stops the stream, or all streams of split view, after the chosen time.
+- Sleep timer: stops the stream, or all streams of split view, after the chosen time. A message then offers to watch live, to open the channel's recording on Twitch or Kick at the place where it stopped, or to play on and start the timer again.
 - Split view: tabs above the chat choose whose chat to show.
 - Audio only: sound without video, to save bandwidth. It stays on in that tab until turned off.
 - Live alerts: the bell next to a channel in the Following menu, or next to the channel box for a channel that is offline. The browser must be running; channels are checked every minute.
@@ -97,13 +101,19 @@ this can stop working and need an update.
 - YouTube live streams: same ways to open them as for Kick, with YouTube's chat, and the live channels you subscribe to in the Following list if you are signed in on youtube.com. YouTube's own player shows the picture, so its quality menu is used and YouTube's ads are not skipped. Statistics, audio only and clips do not work there.
 - TikTok Live: same ways to open it, played by OmniPlayer itself, with qualities, audio only, split view, sleep timer and live alerts. The chat is TikTok's own page with everything but the chat hidden. Followed live channels are listed if you are signed in on tiktok.com. H.265 qualities appear only where the browser can play them.
 - Raids on Twitch and hosts on Kick: a box asks whether to watch the other channel. The Playback settings can make the player follow by itself, or always stay. The player listens for them on `hermes.twitch.tv`, or on the Pusher service that Kick uses.
-- A stream that is offline gets its own screen, with the channel's name and buttons to be notified when it is live and to see who is live. The stream plays again by itself when it comes back.
+- A stream that is offline gets its own screen, with the channel's name and buttons to be notified when it is live and to see who is live. The stream plays again by itself when it comes back. The moon, the Z's and the stars on it can be clicked, and an alien visits the moon and acts out small scenes; its ship can be clicked and dragged.
 - The right-click menu opens at the pointer, and has Settings and a link to support OmniPlayer. So does the menu of the OmniPlayer button on Twitch's pages.
 - Firefox: an update of the add-on waits while the player is open, so it does not stop a stream.
-- An X on the blue Bonus Round box above Twitch's chat hides it for good. "Hide Bonus Round banner" in the Chat settings shows it again.
+- A small arrow under the blue Bonus Round box above Twitch's chat folds it away and shows it again.
+- Sound controls next to the volume slider: one tick evens out loud and quiet parts, and an equalizer has presets and five bands. Both are remembered for each channel. Loud moments are also softened while the sleep timer runs; a tick in its menu turns that off. Not for YouTube and DRM streams, which play in the sites' own players.
+- The settings window and the help can be dragged by the bar at its top, or by any empty spot. A double click on the bar puts it back in the corner. The categories are in a column on the left. Under Colors / Themes, it has eighteen themes: Subtle, Neon, Glass, Terminal, Night, Pixel, Paper, Sunset, Sakura, Wood, Nordic Frost, Synthwave, Retro CRT, Paper and Ink, Deep Ocean, Black Fire, Christmas and Summer Flowers, each for the whole player: bars, buttons, windows and the right-click menu.
+- "Slow computer" under Playback: new streams start in at most 720p, nothing moves in the player, blurred backgrounds are off and a closed chat is unloaded. The viewer's own settings come back when it is turned off. YouTube chooses the quality by itself.
+- The Buffering settings are explained in short texts below them. The original's color test ("Check") is gone.
+- Under Interface, the viewer chooses what a left, double, middle and right click on the video does: nothing, pause or play, mute, full screen, the menu, or the chat. Standard is as before: left does nothing, double click is full screen, middle mutes, right opens the menu.
+- Chrome: before the player opens for the first time, a page says what OmniPlayer uses (your sign-in on each site, the channels you open) and who receives it, and asks you to agree. Before that nothing is read or sent. "Not now" goes to the channel's own page.
 - The channel being watched is first in the Following list, marked "Watching".
 - The OmniPlayer button on Twitch pages without a channel, such as the main page, opens the player with the Following list. A right click on it opens a small menu.
-- The icon's colors can be chosen under Settings, Colors.
+- The icon's colors can be chosen under Settings, Colors / Themes.
 - Firefox: a copy of the settings and live alerts is kept in cookies of `omniplayer.invalid`, a host that does not exist, because Firefox erases the storage of a temporary add-on when it closes. They come back when the add-on is loaded again, unless Firefox is set to clear cookies.
 - Toolbar button. Statistics tooltips are in English. The Russian translation is removed.
 

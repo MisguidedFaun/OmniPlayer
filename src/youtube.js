@@ -199,6 +199,9 @@ const m_YouTube = (() => {
 		play() {
 			command('playVideo');
 		},
+		// Live again, not where the viewer paused.
+		playLive: checkLive,
+		getUrlRecords: () => _sIdVideo && `${ORIGIN}/watch?v=${_sIdVideo}`,
 		start() {
 			window.addEventListener('message', handleMessage);
 			show();

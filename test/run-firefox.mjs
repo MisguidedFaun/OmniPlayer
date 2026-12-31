@@ -110,6 +110,15 @@ try {
 		await wd('POST', '/actions', { actions: [{ type: 'pointer', id: 'm', parameters: { pointerType: 'mouse' }, actions: [{ type: 'pointerMove', x: 350, y: 90 }, { type: 'pointerDown', button: 2 }, { type: 'pointerUp', button: 2 }] }] }); await sleep(700);
 		const b = await js(`const e = document.getElementById('mainmenu'), r = e.getBoundingClientRect(); return [e.classList.contains('windowopen'), Math.round(r.left), Math.round(r.top)].join()`);
 		check(b === 'true,350,90', 'menu: opens at the pointer', b);
+		const press = async (button, x, y) => { await wd('POST', '/actions', { actions: [{ type: 'pointer', id: 'm', parameters: { pointerType: 'mouse' }, actions: [{ type: 'pointerMove', x, y }, { type: 'pointerDown', button }, { type: 'pointerUp', button }] }] }); await sleep(800); };
+		const set = (id, v) => js(`const e = document.getElementById('${id}'); e.value = '${v}'; e.dispatchEvent(new Event('change', { bubbles: true }))`), wnd = () => js(`return document.body.getAttribute('data-wnd-opened') || ''`), playing = () => js(`return document.getElementById('togglebroadcast').title`), full = () => js(`return !!document.fullscreenElement`);
+		await press(0, 150, 300); check(await wnd() === '', 'clicks: left closes the menu'); const t0 = await playing(); await press(0, 150, 300); check(await playing() === t0, 'clicks: left does nothing');
+		await set('nClickLeft', 1); await press(0, 150, 300); check(await playing() !== t0, 'clicks: left pauses', await playing()); await press(0, 150, 300); await sleep(2500); check(await playing() === t0, 'clicks: left plays again');
+		await set('nClickRight', 3); await press(2, 500, 200); check(await full() && await wnd() === '', 'clicks: right is full screen'); await press(2, 500, 200); check(!await full(), 'clicks: right leaves full screen');
+		await set('nClickMiddle', 4); await press(1, 500, 200); check(await wnd() === 'mainmenu', 'clicks: middle opens the menu'); await press(0, 150, 300);
+		check(await js(`return !document.querySelector('script[src^=agree]') && location.pathname === '/player.html'`), 'agree: Firefox does not ask');
+		await set('nClickDouble', 4); await wd('POST', '/actions', { actions: [{ type: 'pointer', id: 'm', parameters: { pointerType: 'mouse' }, actions: [{ type: 'pointerMove', x: 150, y: 300 }, { type: 'pointerDown', button: 0 }, { type: 'pointerUp', button: 0 }, { type: 'pointerDown', button: 0 }, { type: 'pointerUp', button: 0 }] }] }); await sleep(800); check(await wnd() === 'mainmenu', 'clicks: double click opens the menu'); await press(0, 700, 80); await set('nClickDouble', 3);
+		await set('nClickLeft', 0); await set('nClickMiddle', 2); await set('nClickRight', 4);
 	}
 	if (want('offline')) {
 		const st = () => js(`return [document.body.dataset.stateval, getComputedStyle(document.getElementById('offline')).display, document.getElementById('offline-title').textContent, document.getElementById('offline-alert').textContent, getComputedStyle(document.querySelector('.spinner')).display].join()`);
@@ -142,11 +151,36 @@ try {
 	}
 	if (want('banners')) {
 		const inChat = async script => { await wd('POST', '/frame', { id: await js(`return document.querySelector('iframe[src*="/chat"]')`) }); const r = await js(script); await wd('POST', '/frame', { id: null }); return r; };
-		const st = async () => [await inChat(`return document.getElementById('giftwrap').getBoundingClientRect().height > 0`), await js(`return document.getElementById('hidebonusbanner').checked`)].join();
-		await player('fmp4'); await sleep(6000); check(await st() === 'true,false' && await inChat(`return document.querySelectorAll('#giftwrap > .omniplayer-hidebanner').length`) === 1, 'bonus banner: shown with one X', await st());
-		await inChat(`document.querySelector('.omniplayer-hidebanner').click()`); await sleep(1500); check(await st() === 'false,true', 'bonus banner: the X hides it and ticks the setting', await st());
+		const st = async () => [await inChat(`return document.querySelector('#giftwrap > :first-child').getBoundingClientRect().height > 0`), await js(`return document.getElementById('hidebonusbanner').checked`)].join();
+		await player('fmp4'); await sleep(6000); check(await st() === 'true,false' && await inChat(`return document.querySelectorAll('#giftwrap > .omniplayer-foldbanner').length`) === 1, 'bonus banner: shown with one arrow', await st());
+		await inChat(`document.querySelector('.omniplayer-foldbanner').click()`); await sleep(1500); check(await st() === 'false,true', 'bonus banner: the arrow folds it and ticks the setting', await st());
 		await player('fmp4'); await sleep(6000); check(await st() === 'false,true', 'bonus banner: stays hidden', await st());
 		await js(`document.getElementById('hidebonusbanner').click()`); await sleep(1500); check(await st() === 'true,false', 'bonus banner: the setting shows it again', await st());
+	}
+	if (want('slept')) {
+		const st = () => js(`const g = i => document.getElementById(i); return [g('slept').offsetHeight > 0, g('slept-continue').textContent.startsWith('Continue from'), document.body.dataset.stateval, g('sleep-left').textContent].join()`);
+		await player('ts'); await sleep(6000); await js(`document.getElementById('sleep-minutes').value = 1; document.querySelector('#sleep-form button').click()`); await sleep(62000);
+		check(/^true,true,[78],$/.test(await st()), 'sleep message: shown', await st()); await shot('slept');
+		await js(`document.querySelector('[data-slept="45"]').click()`); await sleep(5000); check(await st() === 'false,true,6,45 min', 'sleep message: 45 more minutes', await st());
+	}
+	if (want('moon')) {
+		const st = () => js(`return ['ship', 'alien', 'awake'].map(i => document.getElementById('offline-' + i).getAttribute('opacity')).join()`);
+		live.ts = ''; await player('ts'); await sleep(3000); await js(`for (let i = 0; i < 3; i++) document.getElementById('offline-moon').dispatchEvent(new MouseEvent('click', { bubbles: true }))`); await sleep(300);
+		check((await st()).endsWith(',1'), 'moon: wakes up', await st()); await sleep(8500); check((await st()).startsWith('1,1'), 'moon: visitor', await st()); await shot('moon'); delete live.ts;
+	}
+	if (want('loader')) {
+		const st = () => js(`const l = document.getElementById('loader'); return [l.offsetHeight > 0, l.textContent.trim(), getComputedStyle(document.querySelector('.spinner')).display !== 'none', document.body.dataset.stateval].join()`);
+		await player('ts'); await sleep(6000); check((await st()).startsWith('false') && (await st()).endsWith(',6'), 'loader: gone when it plays', await st());
+		await js(`document.body.dataset.stateval = 4`); await sleep(1700); check((await st()).startsWith('true,Loading…,false'), 'loader: shown while the stream loads', await st()); await shot('loader');
+	}
+	if (want('looks')) {
+		await player('ts'); await sleep(4000); await js(`document.querySelector('.panel [data-wnd-flip=prefs]').click(); document.getElementById('groupcolor').click()`); await sleep(700);
+		const st = () => js(`const g = [...document.querySelectorAll('.groupsettings')].filter(e => e.offsetHeight > 0); return [g.length, g[0].getBoundingClientRect().left > document.querySelector('label[for=groupcolor]').getBoundingClientRect().right, document.body.classList.contains('look-neon'), document.getElementById('preset-look').value].join()`);
+		check(await st() === '1,true,false,J0122', 'settings: Subtle', await st()); await shot('look-subtle');
+		for (const look of ['neon', 'glass', 'terminal', 'night', 'pixel', 'paper', 'sunset', 'sakura', 'wood', 'frost', 'synthwave', 'crt', 'ink', 'ocean', 'fire']) {
+			await js(`const e = document.getElementById('look-prefs'); e.value = '${look}'; e.dispatchEvent(new Event('change', { bubbles: true }))`); await sleep(700);
+			check(await js(`return document.body.classList.contains('look-${look}') && document.getElementById('look-prefs').value === '${look}'`) && (await st()).startsWith('1,true'), `settings: ${look}`, await st()); await shot(`look-${look}`);
+		}
 	}
 	if (want('raid')) {
 		const st = () => js(`return [getComputedStyle(document.getElementById('raid')).display, document.getElementById('raid-title').textContent].join()`);
@@ -224,6 +258,14 @@ try {
 		console.log('     waiting for the checks by the browser'); await sleep(66000);
 		await newTab(playerUrl('ts'));
 		check(await kept() === '["hevc"] v2' && await onScreen() === 'HEVC', 'alerts kept: after a check', `${await kept()} ${await onScreen()}`);
+	}
+	if (want('stuck')) {
+		const kept = () => js(`return new Promise(r => chrome.storage.local.get('oLiveAlerts', o => r(Object.keys(o.oLiveAlerts || {}).sort().join())))`);
+		const set = (ch, on) => js(`chrome.runtime.sendMessage({ sRequest: 'LiveAlert', sLogin: '${ch}', bOn: ${on}, bKnown: true })`);
+		await player('ts'); await sleep(3000); live.hang = 'kick.com'; await set('kick:kick-one', true); await set('hevc', true); await sleep(1500);
+		check(await kept() === 'hevc,kick:kick-one', 'alerts, a site that hangs: bells are saved at once', await kept());
+		await js(`localStorage.shown = ''; chrome.notifications.onClosed.addListener(id => { localStorage.shown += id; })`); live.hevc = 'q1'; await sleep(64000);
+		check(await js(`return localStorage.shown`) === 'live:hevc', 'alerts, a site that hangs: the other channel is announced', await js(`return localStorage.shown`)); check(await js(`const g = i => document.getElementById(i); return g('livenotice').offsetHeight > 0 && g('livenotice-title').textContent === 'HEVC is live' && g('livenotice-time').getBoundingClientRect().width < g('livenotice').offsetWidth`), 'live notice: shown in the player'); await shot('notice'); delete live.hang; delete live.hevc; await set('hevc', false); await set('kick:kick-one', false);
 	}
 	if (want('keepremoved')) {
 		const kept = () => js(`return new Promise(r => chrome.storage.local.get(null, o => r(JSON.stringify([Object.entries(o.oLiveAlerts || {}).map(([k, v]) => k + ':' + v.sName), o.bMute, o.nVolume2, document.getElementById('followed-alertlist').textContent]))))`);

@@ -1,46 +1,54 @@
 'use strict';
 
-// Puts an X on the Bonus Round banner above Twitch's chat, which hides it from now on (setting
-// bHideBonusBanner). banners-page.js marks the banner.
+// Puts a small tab with an arrow under the Bonus Round banner above Twitch's chat, which folds the banner away
+// and shows it again (setting bHideBonusBanner). banners-page.js marks the banner.
 (() => {
 	if (window === window.parent || !/^\/(?:popout|embed)\/[^/]+\/chat/.test(location.pathname)) {
 		return;
 	}
 	const BANNER = '[data-omniplayer-banner]';
-	const CSS = `${BANNER}{position:relative}.omniplayer-hidebanner{position:absolute;z-index:5000;top:2px;right:2px;width:18px;height:18px;padding:0;border:0;border-radius:50%;font:bold 11px/18px sans-serif;text-align:center;color:#fff;background:#0009;cursor:pointer}.omniplayer-hidebanner:hover{background:#000}`;
+	const TAB = '.omniplayer-foldbanner';
+	const CSS = `${BANNER}{position:relative!important;padding-bottom:16px!important}${TAB}{position:absolute;z-index:5000;bottom:0;left:50%;width:44px;height:16px;margin:0 0 0 -22px;padding:0;border:0;border-radius:0 0 8px 8px;color:#fff;background:#1f69ff;cursor:pointer}${TAB}:hover{background:#4b87ff}${TAB}::before{content:"";position:absolute;left:18px;top:6px;width:6px;height:6px;box-sizing:content-box;border:solid #fff;border-width:2px 0 0 2px;transform:rotate(45deg)}`;
+	const CSS_FOLDED = `${BANNER}{height:16px!important;min-height:0!important;padding:0!important}${BANNER}>:not(${TAB}){display:none!important}${TAB}::before{top:2px;transform:rotate(225deg)}`;
 	const _elStyle = document.createElement('style');
-	function setHidden(bHidden) {
-		_elStyle.textContent = bHidden ? `${BANNER}{display:none!important}` : CSS;
+	let _bFolded = false;
+	function labelTab(elTab) {
+		elTab.title = chrome.i18n.getMessage(_bFolded ? 'A0827' : 'A0796');
+		elTab.setAttribute('aria-label', elTab.title);
+		elTab.setAttribute('aria-expanded', !_bFolded);
 	}
-	function createButton() {
-		const elButton = document.createElement('button');
-		elButton.type = 'button';
-		elButton.className = 'omniplayer-hidebanner';
-		elButton.textContent = '\u2715';
-		elButton.title = chrome.i18n.getMessage('A0796');
-		elButton.setAttribute('aria-label', elButton.title);
-		elButton.addEventListener('click', oEvent => {
+	function setFolded(bFolded) {
+		_bFolded = bFolded;
+		_elStyle.textContent = bFolded ? CSS + CSS_FOLDED : CSS;
+		document.querySelectorAll(TAB).forEach(labelTab);
+	}
+	function createTab() {
+		const elTab = document.createElement('button');
+		elTab.type = 'button';
+		elTab.className = TAB.slice(1);
+		labelTab(elTab);
+		elTab.addEventListener('click', oEvent => {
 			oEvent.preventDefault();
 			// Not a click on the banner itself.
 			oEvent.stopPropagation();
-			setHidden(true);
+			setFolded(!_bFolded);
 			chrome.storage.local.set({
-				bHideBonusBanner: true
+				bHideBonusBanner: _bFolded
 			});
 		});
-		return elButton;
+		return elTab;
 	}
-	function addButton() {
+	function addTab() {
 		const elBanner = document.querySelector(BANNER);
-		if (elBanner && !elBanner.querySelector('.omniplayer-hidebanner')) {
-			elBanner.append(createButton());
+		if (elBanner && !elBanner.querySelector(TAB)) {
+			elBanner.append(createTab());
 		}
 	}
 	chrome.storage.local.get('bHideBonusBanner', ({bHideBonusBanner}) => {
 		document.documentElement.append(_elStyle);
-		setHidden(bHideBonusBanner === true);
-		addButton();
-		new MutationObserver(addButton).observe(document, {
+		setFolded(bHideBonusBanner === true);
+		addTab();
+		new MutationObserver(addTab).observe(document, {
 			childList: true,
 			subtree: true,
 			attributeFilter: [ 'data-omniplayer-banner' ]
@@ -48,7 +56,7 @@
 	});
 	chrome.storage.onChanged.addListener((oChanges, sArea) => {
 		if (sArea === 'local' && oChanges.bHideBonusBanner) {
-			setHidden(oChanges.bHideBonusBanner.newValue === true);
+			setFolded(oChanges.bHideBonusBanner.newValue === true);
 		}
 	});
 })();

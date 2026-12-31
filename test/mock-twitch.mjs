@@ -48,7 +48,7 @@ function gql(q, auth) {
 		return { data: { user: v.login === 'drm' || CHANNELS[v.login] ? { stream: { isEncrypted: v.login === 'drm' }, watchParty: null } : null } };
 	}
 	if (s.includes('viewersCount')) {
-		return { data: { user: { login: Object.keys(CHANNELS)[v.id - 1], broadcastSettings: { title: 'Test broadcast', game: { id: 1, name: 'Hearthstone', displayName: 'Hearthstone', slug: 'hearthstone' } }, stream: { id: '777', type: 'live', viewersCount: 1234, createdAt: new Date(started - 36e5).toISOString() } } } };
+		return { data: { user: { login: Object.keys(CHANNELS)[v.id - 1], broadcastSettings: { title: 'Test broadcast', game: { id: 1, name: 'Hearthstone', displayName: 'Hearthstone', slug: 'hearthstone' } }, stream: { id: '777', type: 'live', viewersCount: 1234, archiveVideo: { id: '123' }, createdAt: new Date(started - 36e5).toISOString() } } } };
 	}
 	if (s.includes('followers')) {
 		return { data: { user: { id: String(idOf(v.login)), displayName: v.login, description: 'd', createdAt: '2015-01-01T00:00:00Z', followers: { totalCount: 5 }, broadcastSettings: { language: 'EN' }, self: null, profileImageURL: '' } } };
@@ -139,6 +139,7 @@ export function start({ key, cert, port = 443 }) {
 		const cors = { 'access-control-allow-origin': req.headers.origin || '*', 'access-control-allow-headers': '*, authorization, client-id, client-integrity, content-type, x-device-id, accept-language', 'cache-control': 'no-store' };
 		const send = (code, type, data, extra = {}) => { res.writeHead(code, { 'content-type': type, ...cors, ...extra }); res.end(data); };
 		if (req.method === 'OPTIONS') return send(204, 'text/plain', '');
+		if (host === live.hang) return; // a site that never answers
 		if (host === 'gql.twitch.tv') {
 			const q = JSON.parse(await body(req));
 			for (const one of [q].flat()) seen.gql.push(one);
@@ -181,6 +182,7 @@ export function start({ key, cert, port = 443 }) {
 				{ nextCursor: 5, channels: [{ is_live: true, channel_slug: 'kick-one', user_username: 'KickOne', viewer_count: 250, category_name: 'IRL', session_title: 'Hi', profile_picture: null }] } :
 				{ nextCursor: null, channels: [{ is_live: false, channel_slug: 'off', user_username: 'Off', viewer_count: 0 }] })) : send(401, 'application/json', '{}');
 			if (url.pathname.endsWith('/chat')) return send(200, 'text/html', CHAT);
+			if (slug === 'videos') return send(200, 'application/json', JSON.stringify([{ is_live: true, start_time: new Date(Date.now() - 72e5).toISOString().slice(0, 19).replace('T', ' '), duration: 0, video: { uuid: 'rec-1' } }]));
 			if (slug !== 'kick-one' && slug !== 'kick-two') return send(404, 'application/json', '{}');
 			return send(200, 'application/json', JSON.stringify({ id: slug === 'kick-one' ? 1 : 2, slug, playback_url: 'https://fa723fc1b171.us-west-2.playback.live-video.net/ts.m3u8?token=x', followers_count: 7, user: { username: 'KickOne', bio: 'b', profile_pic: null },
 				livestream: live[slug] === '' ? null : { id: live[slug] || 55, session_title: 'Kick title', viewer_count: 4321, start_time: '2026-12-26 18:20:38', categories: [{ name: 'IRL', slug: 'irl' }], lang_iso: 'en' } }));

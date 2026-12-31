@@ -3,6 +3,7 @@
 // Runs in the page's own JavaScript context (world MAIN) on twitch.tv. When Twitch's site gets an
 // integrity token for the logged-in viewer, keep it in a cookie so the player can use it for the
 // follow / unfollow buttons. It never leaves twitch.tv.
+// Only after the viewer has agreed: agree-token.js marks the page.
 (() => {
 	if (window.__altplayToken) {
 		return;
@@ -13,7 +14,7 @@
 		const promise = originalFetch.apply(this, arguments);
 		if (address === 'https://gql.twitch.tv/integrity' && params && params.method && params.method.toUpperCase() === 'POST' && params.headers && params.headers.Authorization) {
 			promise.then(answer => {
-				if (answer.status !== 200) {
+				if (answer.status !== 200 || !document.documentElement.hasAttribute('data-omniplayer-agreed')) {
 					return;
 				}
 				return answer.clone().json().then(({token: sToken, expiration: nExpiresAfter}) => {

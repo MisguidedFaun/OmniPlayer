@@ -32,11 +32,12 @@ COMMON = {
     'content_scripts': [
         content([TWITCH, 'https://m.twitch.tv/*'], ['page-nav.js'], world='MAIN', exclude=POPOUT),
         content([TWITCH], ['page-token.js'], world='MAIN'),
+        content([TWITCH], ['agreed.js', 'agree-token.js']),
         content(['https://www.twitch.tv/directory/following*'], ['page-followed.js'], world='MAIN'),
         content(['https://www.twitch.tv/directory/following*', TIKTOK], ['followedgrab.js']),
         content([TIKTOK], ['tiktok-page.js'], world='MAIN'),
-        content([TWITCH, 'https://m.twitch.tv/*'], ['icon.js', 'common.js', 'content.js'], exclude=POPOUT),
-        content([TWITCH], ['autoclaim.js'], run_at='document_idle', exclude=POPOUT),
+        content([TWITCH, 'https://m.twitch.tv/*'], ['agreed.js', 'icon.js', 'common.js', 'content.js'], exclude=POPOUT),
+        content([TWITCH], ['agreed.js', 'autoclaim.js'], run_at='document_idle', exclude=POPOUT),
         content([TWITCH], ['banners-page.js'], world='MAIN'),
         content([TWITCH], ['banners.js']),
     ],
@@ -70,7 +71,7 @@ MANIFESTS = {
         'permissions': ['storage', 'cookies', 'webRequest', 'webRequestBlocking', 'clipboardWrite', 'alarms',
                         'notifications', 'menus',
                         'search', '*://omniplayer.invalid/*'] + HOSTS,  # its cookies hold the backup of the settings
-        'background': {'scripts': ['sites.js', 'icon.js', 'background-common.js', 'background-firefox.js']},
+        'background': {'scripts': ['agreed.js', 'sites.js', 'icon.js', 'background-common.js', 'background-firefox.js']},
         'web_accessible_resources': ['content.css'],
     },
 }
@@ -79,7 +80,14 @@ shutil.rmtree(DIST, ignore_errors=True)
 for browser, manifest in MANIFESTS.items():
     out = DIST / browser
     other = 'firefox' if browser == 'chrome' else 'chrome'
-    shutil.copytree(SRC, out, ignore=shutil.ignore_patterns(f'background-{other}.js'))
+    shutil.copytree(SRC, out, ignore=shutil.ignore_patterns(
+        f'background-{other}.js', *([] if browser == 'chrome' else ['agree.*', 'agree-gate.js'])))
+    if browser == 'firefox':  # asks by itself when the add-on is installed
+        for page in ('player.html', 'split.html'):
+            text = (out / page).read_text()
+            gate = '<script src=agreed.js></script><script src=agree-gate.js></script>'
+            assert gate in text
+            (out / page).write_text(text.replace(gate, ''))
     (out / 'manifest.json').write_text(json.dumps(manifest, indent='\t') + '\n')
     with zipfile.ZipFile(DIST / f'omniplayer-{browser}-{VERSION}.zip', 'w', zipfile.ZIP_DEFLATED) as z:
         for f in sorted(out.rglob('*')):

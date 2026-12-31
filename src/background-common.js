@@ -178,7 +178,10 @@ const ALERTS_INTERVAL_MINUTES = 1;
 const ALERTS_MAX_PER_REQUEST = 100;
 // A stream that drops and comes back soon is not news.
 const ALERTS_QUIET_AFTER_LIVE = 15 * 60e3;
+// A site that does not answer must not hold up the others.
+const ALERTS_WAIT = 15e3;
 let alertsQueue = Promise.resolve();
+let alertsChecking = false;
 
 // Changes are made one after another, so that none is lost.
 function alertsRun(task) {
@@ -212,6 +215,7 @@ async function alertsQueryKick(login) {
 	const {user, livestream} = await response.json();
 	return {
 		displayName: user && user.username,
+		profileImageURL: user && user.profile_pic,
 		broadcastSettings: {
 			title: livestream && livestream.session_title
 		},
@@ -251,12 +255,23 @@ async function alertsQueryTikTok(login) {
 		} : null
 	};
 }
-async function alertsQuery(all) {
+function alertsLimit(promise) {
+	let timer;
+	return Promise.race([ promise, new Promise((_, fail) => {
+		timer = setTimeout(() => fail(new Error('no answer')), ALERTS_WAIT);
+	}) ]).finally(() => clearTimeout(timer));
+}
+// fnFound is called for each part of the answer as soon as it is there. A channel that is missing from all
+// of them could not be asked for.
+async function alertsQuery(all, fnFound = () => {}) {
 	const users = new Map();
-	const logins = all.filter(login => !login.includes(':'));
-	await Promise.all(all.filter(login => login.includes(':')).map(async login => {
+	const run = async query => {
 		try {
-			users.set(login, await (login.startsWith(KICK_PREFIX) ? alertsQueryKick : login.startsWith(TIKTOK_PREFIX) ? alertsQueryTikTok : alertsQueryYouTube)(login));
+			const found = await alertsLimit(query());
+			for (const [login, user] of found) {
+				users.set(login, user);
+			}
+			await fnFound(found);
 		} catch (error) {
 			// Alone (the bell was clicked) it is an error, in a check the other channels go on.
 			if (all.length === 1) {
@@ -264,32 +279,40 @@ async function alertsQuery(all) {
 			}
 			console.warn('[OmniPlayer] live alerts:', error);
 		}
-	}));
+	};
+	const logins = all.filter(login => !login.includes(':'));
+	const parts = all.filter(login => login.includes(':')).map(login => async () => new Map([ [ login, await (login.startsWith(KICK_PREFIX) ? alertsQueryKick : login.startsWith(TIKTOK_PREFIX) ? alertsQueryTikTok : alertsQueryYouTube)(login) ] ]));
 	for (let i = 0; i < logins.length; i += ALERTS_MAX_PER_REQUEST) {
-		const response = await fetch('https://gql.twitch.tv/gql', {
-			method: 'POST',
-			credentials: 'omit',
-			headers: {
-				'Client-ID': 'kimne78kx3ncx6brgo4mv6wki5h1ko'
-			},
-			body: JSON.stringify({
-				query: 'query($logins: [String!]) { users(logins: $logins) { login displayName broadcastSettings { title } stream { id game { displayName } } } }',
-				variables: {
-					logins: logins.slice(i, i + ALERTS_MAX_PER_REQUEST)
-				}
-			})
-		});
-		if (!response.ok) {
-			throw new Error(`HTTP ${response.status} gql`);
-		}
-		const json = await response.json();
-		if (!json.data || !Array.isArray(json.data.users)) {
-			throw new Error('unexpected answer');
-		}
-		for (const user of json.data.users) {
-			if (user) {
-				users.set(user.login, user);
+		parts.push(() => alertsQueryTwitch(logins.slice(i, i + ALERTS_MAX_PER_REQUEST)));
+	}
+	await Promise.all(parts.map(run));
+	return users;
+}
+async function alertsQueryTwitch(logins) {
+	const users = new Map();
+	const response = await fetch('https://gql.twitch.tv/gql', {
+		method: 'POST',
+		credentials: 'omit',
+		headers: {
+			'Client-ID': 'kimne78kx3ncx6brgo4mv6wki5h1ko'
+		},
+		body: JSON.stringify({
+			query: 'query($logins: [String!]) { users(logins: $logins) { login displayName profileImageURL(width: 70) broadcastSettings { title } stream { id game { displayName } } } }',
+			variables: {
+				logins
 			}
+		})
+	});
+	if (!response.ok) {
+		throw new Error(`HTTP ${response.status} gql`);
+	}
+	const json = await response.json();
+	if (!json.data || !Array.isArray(json.data.users)) {
+		throw new Error('unexpected answer');
+	}
+	for (const user of json.data.users) {
+		if (user) {
+			users.set(user.login, user);
 		}
 	}
 	return users;
@@ -297,25 +320,45 @@ async function alertsQuery(all) {
 function alertsNotify(login, user) {
 	const game = user.stream.game && user.stream.game.displayName;
 	const title = user.broadcastSettings && user.broadcastSettings.title;
+	const message = [ game, title ].filter(text => text).join('\n');
+	// The open players show it too. Without one there is nobody to receive it.
+	api.runtime.sendMessage({
+		sRequest: 'LiveNotice',
+		sLogin: login,
+		sName: user.displayName || login,
+		sText: game || title || '',
+		sAvatar: user.profileImageURL || ''
+	}).catch(() => {});
 	return api.notifications.create(`live:${login}`, {
 		type: 'basic',
 		iconUrl: api.runtime.getURL('icons/128.png'),
 		title: api.i18n.getMessage('J0776').replace('%', () => user.displayName || login),
-		message: [ game, title ].filter(text => text).join('\n')
+		message
 	});
 }
 async function alertsCheck() {
-	const alerts = await alertsGet();
-	const logins = Object.keys(alerts);
-	if (!logins.length) {
+	if (!(await getAgreed()).bAgreed) {
 		return;
 	}
-	const users = await alertsQuery(logins);
+	const logins = Object.keys(await alertsGet());
+	if (!logins.length || alertsChecking) {
+		return;
+	}
+	alertsChecking = true;
+	// Only the changes wait in the queue, not the answers of the sites: a bell is saved at once.
+	try {
+		await alertsQuery(logins, users => alertsRun(() => alertsUpdate(users)));
+	} finally {
+		alertsChecking = false;
+	}
+}
+async function alertsUpdate(users) {
+	const alerts = await alertsGet();
 	const now = Date.now();
 	const news = [];
-	for (const [login, alert] of Object.entries(alerts)) {
-		const user = users.get(login);
-		if (!user) {
+	for (const [login, user] of users) {
+		const alert = alerts[login];
+		if (!user || !alert) {
 			continue;
 		}
 		alert.sName = user.displayName || login;
@@ -332,7 +375,7 @@ async function alertsCheck() {
 	// Saved first: a notification that fails must not come back every minute.
 	await alertsSave(alerts);
 	for (const [login, user] of news) {
-		await alertsNotify(login, user);
+		alertsNotify(login, user).catch(error => console.warn('[OmniPlayer] live alerts:', error));
 	}
 }
 async function alertsSchedule() {
@@ -345,37 +388,49 @@ async function alertsSchedule() {
 		});
 	}
 }
-// Answers false if there is no such channel.
-async function alertsSet(login, on) {
+async function alertsSet(login, alert) {
 	const alerts = await alertsGet();
-	if (on) {
-		let user = {
-			displayName: login
-		};
-		try {
-			user = (await alertsQuery([ login ])).get(login);
-		} catch (error) {
-			console.warn('[OmniPlayer] live alerts:', error);
-		}
-		if (!user) {
-			return false;
-		}
-		// If the channel is live now, only its next stream is news.
-		alerts[login] = {
-			sName: user.displayName || login,
-			sStream: 'stream' in user ? user.stream ? user.stream.id : '' : null,
-			nSeenAt: user.stream ? Date.now() : 0
-		};
+	if (alert) {
+		alerts[login] = alert;
 	} else {
 		delete alerts[login];
 	}
 	await alertsSave(alerts);
 	await alertsSchedule();
+}
+// Answers false if there is no such channel. A channel that is known to exist is saved before it is asked for.
+async function alertsTurnOn(login, known) {
+	const start = {
+		sName: login.slice(login.indexOf(':') + 1),
+		sStream: null,
+		nSeenAt: 0
+	};
+	if (known) {
+		await alertsRun(() => alertsSet(login, start));
+	}
+	let user;
+	try {
+		user = (await alertsQuery([ login ])).get(login);
+	} catch (error) {
+		console.warn('[OmniPlayer] live alerts:', error);
+		if (!known) {
+			await alertsRun(() => alertsSet(login, start));
+		}
+		return true;
+	}
+	if (!user) {
+		return known;
+	}
+	if (!known) {
+		await alertsRun(() => alertsSet(login, start));
+	}
+	// If the channel is live now, only its next stream is news.
+	await alertsRun(() => alertsUpdate(new Map([ [ login, user ] ])));
 	return true;
 }
 api.runtime.onMessage.addListener((oMessage, oSender, fnReply) => {
 	if (oMessage && oMessage.sRequest === 'LiveAlert' && typeof oMessage.sLogin == 'string' && CODE_CHANNEL.test(oMessage.sLogin)) {
-		alertsRun(() => alertsSet(oMessage.sLogin, oMessage.bOn === true)).then(bFound => fnReply({
+		(oMessage.bOn === true ? alertsTurnOn(oMessage.sLogin, oMessage.bKnown === true) : alertsRun(() => alertsSet(oMessage.sLogin, null))).then(bFound => fnReply({
 			bFound
 		}), () => fnReply({
 			bFound: true
@@ -383,9 +438,23 @@ api.runtime.onMessage.addListener((oMessage, oSender, fnReply) => {
 		return true;
 	}
 });
+// Whether the channel is live now, for the message of the sleep timer. Without an answer it counts as live.
+api.runtime.onMessage.addListener((oMessage, oSender, fnReply) => {
+	if (oMessage && oMessage.sRequest === 'IsLive' && typeof oMessage.sLogin == 'string' && CODE_CHANNEL.test(oMessage.sLogin)) {
+		alertsQuery([ oMessage.sLogin ]).then(users => {
+			const user = users.get(oMessage.sLogin);
+			fnReply({
+				bLive: !user || Boolean(user.stream)
+			});
+		}, () => fnReply({
+			bLive: true
+		}));
+		return true;
+	}
+});
 api.alarms.onAlarm.addListener(alarm => {
 	if (alarm.name === ALERTS_ALARM) {
-		alertsRun(alertsCheck);
+		alertsCheck().catch(error => console.warn('[OmniPlayer] live alerts:', error));
 	}
 });
 api.notifications.onClicked.addListener(id => {
@@ -401,7 +470,7 @@ api.notifications.onClicked.addListener(id => {
 });
 // Alarms do not always survive a restart of the browser.
 alertsRun(alertsSchedule);
-api.runtime.onStartup.addListener(() => alertsRun(alertsCheck));
+api.runtime.onStartup.addListener(() => alertsCheck().catch(error => console.warn('[OmniPlayer] live alerts:', error)));
 
 // The browser forgets a changed icon when it closes, so it is set at every start.
 function updateIcon() {
