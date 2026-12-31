@@ -13,6 +13,7 @@ Mozilla reviewers: the build instructions are in [BUILDING.md](BUILDING.md).
 - Lists the live channels you follow on all four sites in one Following menu.
 - Shows up to four streams side by side, also from different sites.
 - Has a chat that can float over the video, a sleep timer, audio only, and alerts when a channel goes live.
+- Writes live captions on the picture, made on your own computer. They are off at first.
 - Plays Twitch's 1440p and 4K streams where your sign-in and graphics hardware allow it.
 - Swaps Twitch's ads for a low-resolution copy of the stream until the break ends. Ads on YouTube are not skipped.
 
@@ -26,7 +27,7 @@ It cannot play streams protected with DRM. Those are left to Twitch's own player
 | Chrome, Edge, Brave | [OmniPlayer in the Chrome Web Store](https://chromewebstore.google.com/detail/ddgkddnmpeihlkkcmnhnilldojiannlm) |
 | Android, Twitch only | [OmniPlayer 0.2.2](https://github.com/MisguidedFaun/OmniPlayer/raw/main/downloads/omniplayer-android-0.2.2.apk) |
 
-The code here is version 1.7.0. Firefox has 1.6.0 so far, so it does not have everything described below yet.
+The code here is version 1.8.0, the same as in Firefox. Chrome has 1.7.0 so far, so it does not have the captions yet.
 
 To build the extension yourself, download this code, run `python3 build.py`, and look in the new `dist` folder.
 
@@ -100,11 +101,16 @@ this can stop working and need an update.
 - YouTube live streams: same ways to open them as for Kick, with YouTube's chat, and the live channels you subscribe to in the Following list if you are signed in on youtube.com. YouTube's own player shows the picture, so its quality menu is used and YouTube's ads are not skipped. Statistics, audio only and clips do not work there.
 - TikTok Live: same ways to open it, played by OmniPlayer itself, with qualities, audio only, split view, sleep timer and live alerts. The chat is TikTok's own page with everything but the chat hidden. Followed live channels are listed if you are signed in on tiktok.com. H.265 qualities appear only where the browser can play them.
 - Raids on Twitch and hosts on Kick: a box asks whether to watch the other channel. The Playback settings can make the player follow by itself, or always stay. The player listens for them on `hermes.twitch.tv`, or on the Pusher service that Kick uses.
+- When a chosen channel goes live, a visible player shows the news itself. The desktop notification comes only when no visible player can show it. “Live notifications” under Interface changes that: both, only the desktop or only the player.
+- Connection trouble is told apart from a stream that is offline. A failed request no longer ends the stream: the buffer plays on and the player tries again. If the buffer runs out, it says that Twitch or Kick can't be reached. A stream that stops is called interrupted for the first 30 seconds, then offline.
 - A stream that is offline gets its own screen, with the channel's name and buttons to be notified when it is live and to see who is live. The stream plays again by itself when it comes back. The moon, the Z's and the stars on it can be clicked, and an alien visits the moon and acts out small scenes; its ship can be clicked and dragged.
 - The right-click menu opens at the pointer, and has Settings and a link to support OmniPlayer. So does the menu of the OmniPlayer button on Twitch's pages.
 - Firefox: an update of the add-on waits while the player is open, so it does not stop a stream.
 - A small arrow under the blue Bonus Round box above Twitch's chat folds it away and shows it again.
 - Sound controls next to the volume slider: one tick evens out loud and quiet parts, and an equalizer has presets and five bands. Both are remembered for each channel. Loud moments are also softened while the sleep timer runs; a tick in its menu turns that off. Not for YouTube and DRM streams, which play in the sites' own players.
+- Live captions, off at first: the browser's own speech-to-text (Web Speech API with `processLocally`, Firefox 160 and Chrome 139 or newer) writes what is said on the picture. No sound leaves the computer. Under Captions in the settings: off, always or only while the stream is muted; the spoken language; place, size, font, colors, background strength and number of lines. They can also be dragged. The browser downloads a language once, after a click on "Download": in Firefox 141 MB for English and 785 MB for all others together. One stream at a time has captions; in split view, a click on a stream moves them there. Not for YouTube and DRM streams, which play in the sites' own players.
+- Experimental, off at first: a color for each voice in the captions. Two small models in the extension, run by ONNX Runtime Web, guess on the computer who is talking. In tests about one word in ten had the wrong color; it is more with music or game sound, or when people interrupt each other. The color follows a second or two after the word.
+- The version is at the top of the right-click menu and in the bottom left corner of the settings.
 - The settings window and the help can be dragged by the bar at its top, or by any empty spot. A double click on the bar puts it back in the corner. The categories are in a column on the left. Under Colors / Themes, it has eighteen themes: Subtle, Neon, Glass, Terminal, Night, Pixel, Paper, Sunset, Sakura, Wood, Nordic Frost, Synthwave, Retro CRT, Paper and Ink, Deep Ocean, Black Fire, Christmas and Summer Flowers, each for the whole player: bars, buttons, windows and the right-click menu.
 - "Slow computer" under Playback: new streams start in at most 720p, nothing moves in the player, blurred backgrounds are off and a closed chat is unloaded. The viewer's own settings come back when it is turned off. YouTube chooses the quality by itself.
 - The Buffering settings are explained in short texts below them. The original's color test ("Check") is gone.
@@ -130,6 +136,8 @@ openssl, `npm i playwright` and permission to listen on port 443.
     FIREFOX=... GECKODRIVER=... node test/run-firefox.mjs
 
 Third-party code: `src/lib/mpegts.js` 1.8.2 (Apache-2.0, `src/lib/mpegts.LICENSE`) plays TikTok's streams.
+`src/lib/voices` has ONNX Runtime Web 1.31.1 (MIT), pyannote segmentation 3.0 (MIT) and WeSpeaker CAM++ (Apache-2.0, trained on VoxCeleb, CC BY 4.0)
+for the colors of the voices in the captions. License texts are in that folder, details in [BUILDING.md](BUILDING.md).
 
 ## Credits and license
 

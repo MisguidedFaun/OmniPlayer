@@ -8,7 +8,7 @@ import { start, seen, live, raid, raidTopics, hostKick } from './mock-twitch.mjs
 const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'altplay-ff-'));
 execFileSync('openssl', ['req', '-x509', '-newkey', 'rsa:2048', '-nodes', '-days', '2', '-subj', '/CN=mock', '-addext', 'subjectAltName=DNS:*.twitch.tv,DNS:*.ttvnw.net,DNS:*.twitchcdn.net', '-keyout', tmp + '/k', '-out', tmp + '/c'], { stdio: 'ignore' });
 const server = await start({ key: fs.readFileSync(tmp + '/k'), cert: fs.readFileSync(tmp + '/c') });
-const gd = spawn(process.env.GECKODRIVER || 'geckodriver', ['--port', '4455', '--allow-system-access'], { stdio: process.env.DEBUG ? 'inherit' : 'ignore' });
+const gd = spawn(process.env.GECKODRIVER || 'geckodriver', ['--port', '4455', '--allow-system-access'], { stdio: process.env.DEBUG ? 'inherit' : 'ignore', env: { ...process.env, MOZ_REMOTE_ALLOW_SYSTEM_ACCESS: '1' } }); // Firefox 162 opens extension pages only with it
 const sleep = ms => new Promise(r => setTimeout(r, ms));
 await sleep(800);
 let base = 'http://127.0.0.1:4455';
@@ -62,6 +62,14 @@ try {
 		await wd('POST', '/frame', { id: frames[0] });
 		check(await js(`return !!document.getElementById('chat')`), 'chat loads in its frame');
 		await wd('POST', '/frame', { id: null });
+	}
+	if (want('captions')) { // The speech-to-text itself needs Mozilla's 141 MB, so only what comes before the download.
+		await player('ts'); await sleep(5000);
+		const set = (id, v) => js(`const e = document.getElementById('${id}'); e.value = '${v}'; e.dispatchEvent(new Event('change', { bubbles: true }))`), st = () => js(`return document.getElementById('captions-status').textContent + '|' + document.getElementById('captions-download').hidden`);
+		check([ '|true', 'Captions need Firefox 160 or newer.|true' ].includes(await st()), 'captions: off at first', await st());
+		await set('nCaptions', 1); await sleep(1500); const s = await st(), has = await js(`return !!window.SpeechRecognition`); check(s.startsWith(has ? 'This language has to be downloaded' : 'Captions need Firefox 160') && s.endsWith(String(!has)), 'captions: ask for the download, or say that Firefox is too old', s);
+		check(await js(`return [...document.getElementById('sCaptionsLanguage').options].some(o => o.value === 'sv-SE' && o.text === 'Swedish') && getComputedStyle(document.getElementById('captions-english')).display !== 'none'`), 'captions: languages and their sizes');
+		await set('nCaptions', 0); await sleep(700);
 	}
 	if (want('float')) {
 		await player('ts'); await sleep(5000);
@@ -124,7 +132,7 @@ try {
 		const st = () => js(`return [document.body.dataset.stateval, getComputedStyle(document.getElementById('offline')).display, document.getElementById('offline-title').textContent, document.getElementById('offline-alert').textContent, getComputedStyle(document.querySelector('.spinner')).display].join()`);
 		await player('ts'); await sleep(6000); check((await st()).startsWith('6,none'), 'offline: no screen while playing', await st());
 		live.ts = ''; for (let i = 0; i < 25 && !(await st()).startsWith('3'); i++) await sleep(1000);
-		check(await st() === '3,flex,ts is offline,Notify me when live,none', 'offline: screen when the stream ends', await st());
+		check(await st() === "3,flex,ts's stream was interrupted,Notify me when live,none", 'offline: screen when the stream ends', await st());
 		await js(`document.getElementById('offline-alert').click()`); await sleep(900); check((await st()).includes('You will be notified'), 'offline: notify button', await st());
 		await js(`document.getElementById('offline-alert').click(); document.getElementById('offline-followed').click()`); await sleep(500);
 		check(await js(`return document.getElementById('followed-input').offsetWidth > 0`), 'offline: opens the Following menu');
@@ -224,6 +232,7 @@ try {
 		await add('hevc'); await add('nosuchchannel');
 		check(await js(`return document.getElementById('followed-alertlist').textContent`) === 'HEVC', 'alerts: chosen channel listed, unknown one refused');
 		await js(`/* a headless browser closes it at once */ localStorage.shown = ''; chrome.notifications.onClosed.addListener(id => { localStorage.shown += id; })`);
+		await js(`Object.defineProperty(document, 'hidden', { get: () => true })`); // a visible player shows it itself
 		live.hevc = 's1';
 		console.log('     waiting for the browser to check by itself'); await sleep(66000);
 		const shown = await js(`return localStorage.shown`);
@@ -264,8 +273,8 @@ try {
 		const set = (ch, on) => js(`chrome.runtime.sendMessage({ sRequest: 'LiveAlert', sLogin: '${ch}', bOn: ${on}, bKnown: true })`);
 		await player('ts'); await sleep(3000); live.hang = 'kick.com'; await set('kick:kick-one', true); await set('hevc', true); await sleep(1500);
 		check(await kept() === 'hevc,kick:kick-one', 'alerts, a site that hangs: bells are saved at once', await kept());
-		await js(`localStorage.shown = ''; chrome.notifications.onClosed.addListener(id => { localStorage.shown += id; })`); live.hevc = 'q1'; await sleep(64000);
-		check(await js(`return localStorage.shown`) === 'live:hevc', 'alerts, a site that hangs: the other channel is announced', await js(`return localStorage.shown`)); check(await js(`const g = i => document.getElementById(i); return g('livenotice').offsetHeight > 0 && g('livenotice-title').textContent === 'HEVC is live' && g('livenotice-time').getBoundingClientRect().width < g('livenotice').offsetWidth`), 'live notice: shown in the player'); await shot('notice'); delete live.hang; delete live.hevc; await set('hevc', false); await set('kick:kick-one', false);
+		await js(`localStorage.shown = ''; chrome.notifications.onClosed.addListener(id => { localStorage.shown += id; })`); live.hevc = 'q1'; for (let i = 0; i < 70 && await js(`return document.getElementById('livenotice').hidden`); i++) await sleep(1000); await sleep(3000);
+		check(await js(`return localStorage.shown`) === '', 'live notice: no desktop notification beside it', await js(`return localStorage.shown`)); check(await js(`const g = i => document.getElementById(i); return g('livenotice').offsetHeight > 0 && g('livenotice-title').textContent === 'HEVC is live' && g('livenotice-time').getBoundingClientRect().width < g('livenotice').offsetWidth`), 'live notice: shown in the player'); await shot('notice'); delete live.hang; delete live.hevc; await set('hevc', false); await set('kick:kick-one', false);
 	}
 	if (want('keepremoved')) {
 		const kept = () => js(`return new Promise(r => chrome.storage.local.get(null, o => r(JSON.stringify([Object.entries(o.oLiveAlerts || {}).map(([k, v]) => k + ':' + v.sName), o.bMute, o.nVolume2, document.getElementById('followed-alertlist').textContent]))))`);

@@ -74,12 +74,12 @@
 .prefs button:enabled:hover{background-color:#3a3b46}
 .prefs select{background-image:linear-gradient(45deg,transparent 50%,#fff 50%),linear-gradient(-45deg,transparent 50%,#fff 50%);background-position:right .8rem center,right .5rem center;background-size:.3rem .3rem}
 .prefs option{color:#fff;background:#23242c}
-#playerbox:not(.narrowsettings)>.prefs{display:grid;grid-template:auto repeat(6,2.1rem) 1fr/9.5rem 25.5rem;column-gap:1rem;height:22rem;max-height:calc(100% - 4.75rem);box-sizing:border-box}
+#playerbox:not(.narrowsettings)>.prefs{display:grid;grid-template:auto repeat(7,2.1rem) 1fr/9.5rem 25.5rem;column-gap:1rem;height:22rem;max-height:calc(100% - 4.75rem);box-sizing:border-box}
 #playerbox:not(.narrowsettings) .prefs-move{grid-area:1/1/2/3}
 #playerbox:not(.narrowsettings) .headersettings{display:flex;grid-column:1;align-items:center;box-sizing:border-box;height:1.9rem;margin:0;padding:0 .75rem}
 #playerbox:not(.narrowsettings) .groupsettings{display:none;grid-area:2/2/-1/3;height:auto;min-height:0;padding:0 .25rem 0 1rem;border-left:.0625rem solid #ffffff22}
 #playerbox:not(.narrowsettings) input:checked+.headersettings+.groupsettings{display:block}
-#playerbox.shrinksettings:not(.narrowsettings)>.prefs{grid-template-rows:auto repeat(6,1.6rem) 1fr}
+#playerbox.shrinksettings:not(.narrowsettings)>.prefs{grid-template-rows:auto repeat(7,1.6rem) 1fr}
 #playerbox.shrinksettings:not(.narrowsettings) .headersettings{height:1.5rem}
 .look-neon .prefs{overflow:visible;border:0;background:none;clip-path:none;filter:drop-shadow(0 0 .5rem rgba(var(--sColorSelection),.55));counter-reset:category}
 .look-neon .prefs::before,.look-neon .prefs::after{content:"";position:absolute;z-index:-1;inset:0;clip-path:polygon(0 0,calc(100% - 1.6rem) 0,100% 1.6rem,100% 100%,1.6rem 100%,0 calc(100% - 1.6rem));background:linear-gradient(rgb(var(--sColorSelection)),rgb(var(--sColorHeader)))}
@@ -187,3 +187,36 @@ body[data-stateval="4"] .loader,body[data-stateval="5"] .loader{animation-durati
 .slowcomputer *,.slowcomputer ::before,.slowcomputer ::after{animation:none!important;transition:none!important;backdrop-filter:none!important;-webkit-backdrop-filter:none!important}
 .prefs,.news{cursor:move}.prefs :is(.setting-theName,.setting-hint,label),.news-txt :is(h4,p,li){cursor:default}.news>.prefs-move{flex:none;margin-bottom:.25rem}.prefs :is(button,select,label:not(:has(:disabled)),input:not([readonly])){cursor:pointer}.prefs input:checked+.headersettings{cursor:default}
 #owncolors:not(:has(option[value=J0123]:checked)){display:none}
+/* The site of the stream can't be reached. The last picture stays behind it. */
+#trouble{position:absolute;inset:0;z-index:2;display:none;flex-direction:column;align-items:center;justify-content:center;gap:.6rem;box-sizing:border-box;padding:2.5rem 1rem;text-align:center;color:#d8d4e6;text-shadow:0 .0625rem .25rem #000;background:radial-gradient(circle at 50% 42%,#1b1238b3,#0e0e10a6 65%);pointer-events:none}
+.trouble:is([data-stateval="1"],[data-stateval="2"],[data-stateval="4"],[data-stateval="5"]) #trouble{display:flex;animation:.6s step-end shownotimmediately}
+.trouble .loader{visibility:hidden}
+#trouble>svg{flex:0 1 auto;min-height:4rem;width:min(28rem,94%);max-height:64%}#trouble-text{max-width:28rem}
+/* Live captions. */
+#captions{position:absolute;z-index:2;box-sizing:border-box;left:var(--left);width:var(--width);height:calc(var(--lines)*1.5em);transform:translateX(-50%);display:flex;flex-direction:column;justify-content:flex-end;text-align:center;white-space:pre;font-weight:600;line-height:1.5;text-shadow:none;color:rgb(var(--sCaptionsColor));pointer-events:none}
+#captions[data-place="0"]{bottom:3.25rem}
+#captions[data-place="1"]{top:calc(50% - var(--lines)*.75em)}
+#captions[data-place="2"]{top:2.75rem}
+#captions[data-place="3"]{top:clamp(0px,calc(var(--top) - var(--lines)*.75em),calc(100% - var(--lines)*1.5em))}
+#captions.captions-fromtop{justify-content:flex-start}
+#captions b{font-weight:inherit}
+#captions span{padding:.1em .5em;border-radius:.2em;background:rgba(var(--sCaptionsBackground),var(--opacity))}
+body:not(.autohide) .captions-hover{cursor:move}
+.embedded #captions{display:none}
+.captions-status{margin:.5rem 0 0;padding:.4rem .6rem;border-left:.1875rem solid rgb(var(--sColorSelection));white-space:normal;color:#fff;background:#0006}
+.captions-status[hidden],.captions-download[hidden],.captions-chromium .captions-languages,body:not(.captions-chromium) #captions-chromiumhint{display:none}
+/* How far Chrome's download is, nobody knows: the bar only moves. */
+.captions-progress{display:flex;align-items:center;gap:.6rem;margin:.4rem 0 0}
+.captions-progress[hidden]{display:none}
+.captions-progress i{flex:1;height:.375rem;border-radius:1rem;background:linear-gradient(90deg,transparent,rgb(var(--sColorSelection)),transparent) 0 0/40% 100% no-repeat,#8886;animation:captions-progress 1.6s linear infinite}
+@keyframes captions-progress{from{background-position:-70% 0,0 0}to{background-position:170% 0,0 0}}
+.captions-download{display:block;margin:.4rem 0 0 auto;min-width:11.2em}
+.captions-languages{display:grid;gap:.4rem;margin:.4rem 0}
+.captions-languages>div{display:grid;grid-template-columns:1fr auto;gap:.1rem .6rem;padding:.4rem .6rem;border:.0625rem solid #ffffff2e;white-space:normal;color:#fff;background:#0006}
+.captions-languages>.captions-chosen{border-color:rgb(var(--sColorSelection));box-shadow:inset .1875rem 0 rgb(var(--sColorSelection))}
+.captions-languages i{font-style:normal}
+.captions-languages span{grid-column:1/3;font-weight:400;font-size:.85em}
+/* The version, at the top of the menu and under the categories of the settings. */
+.menubox-version{pointer-events:none;opacity:.85}
+.prefs .prefs-version{margin:.4rem 0 0;text-align:center;font-size:.85em;font-weight:400;opacity:.85}
+#playerbox:not(.narrowsettings) .prefs-version{grid-area:9/1;align-self:end;margin:0;padding:0 .9rem .1rem;text-align:left}

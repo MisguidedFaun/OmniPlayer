@@ -9,6 +9,7 @@ const MEDIA = path.join(import.meta.dirname, 'media');
 const SEG = 2;
 const COUNT = 30;
 const started = Date.now();
+export const trouble = { mode: '' }; // cut: no answer, busy: 503, gone: the address of the list no longer works, once
 export const live = {}; // channel -> stream id, for live alerts
 export const seen = { gql: [], headers: [], usher: [], kick: [], youtube: [], tiktok: [], pings: 0 };
 // channel -> master playlist: [group, title, bandwidth, directory, codecs needed]
@@ -140,6 +141,9 @@ export function start({ key, cert, port = 443 }) {
 		const send = (code, type, data, extra = {}) => { res.writeHead(code, { 'content-type': type, ...cors, ...extra }); res.end(data); };
 		if (req.method === 'OPTIONS') return send(204, 'text/plain', '');
 		if (host === live.hang) return; // a site that never answers
+		if (trouble.mode === 'cut' && /gql\.twitch|ttvnw/.test(host)) return void req.socket.destroy();
+		if (trouble.mode === 'busy' && /ttvnw/.test(host)) return send(503, 'text/plain', '');
+		if (trouble.mode === 'gone' && url.pathname.startsWith('/list/')) { trouble.mode = ''; return send(404, 'text/plain', ''); }
 		if (host === 'gql.twitch.tv') {
 			const q = JSON.parse(await body(req));
 			for (const one of [q].flat()) seen.gql.push(one);

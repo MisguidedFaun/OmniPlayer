@@ -853,7 +853,7 @@
 	"J0776": {
 		"message": "% is live"
 	},
-	"F0777": {
+	"J0777": {
 		"message": "The stream plays here by itself when it comes back"
 	},
 	"J0778": {
@@ -1257,5 +1257,209 @@
 	},
 	"F0891": {
 		"message": "Not sure? Use “Connection quality” under Playback instead."
+	},
+	"J0892": {
+		"message": "Connection trouble"
+	},
+	"J0893": {
+		"message": "OmniPlayer can't reach % right now. It keeps trying, and the stream plays on by itself."
+	},
+	"J0894": {
+		"message": "This computer has no internet connection right now. The stream plays on by itself when it is back."
+	},
+	"J0895": {
+		"message": "% isn't answering"
+	},
+	"J0896": {
+		"message": "The problem is at %, not with your connection. OmniPlayer keeps trying."
+	},
+	"J0897": {
+		"message": "%'s stream was interrupted"
+	},
+	"J0898": {
+		"message": "It may come back in a moment, and then plays here by itself"
+	},
+	"J0899": {
+		"message": "Twitch"
+	},
+	"J0900": {
+		"message": "Kick"
+	},
+	"F0901": {
+		"message": "Live notifications"
+	},
+	"A0901": {
+		"message": "Where you are told that a channel with a bell is live.\n\nPlayer, else desktop: inside the player while you can see it, otherwise on the desktop.\n\nOnly in the player: you are not told while no player can be seen."
+	},
+	"F0902": {
+		"message": "Player, else desktop"
+	},
+	"F0903": {
+		"message": "Player and desktop"
+	},
+	"F0904": {
+		"message": "Only on the desktop"
+	},
+	"F0905": {
+		"message": "Only in the player"
+	},
+	"F0906": {
+		"message": "Captions"
+	},
+	"F0907": {
+		"message": "Show captions"
+	},
+	"F0908": {
+		"message": "Off"
+	},
+	"F0909": {
+		"message": "Always"
+	},
+	"F0910": {
+		"message": "Only while muted"
+	},
+	"F0911": {
+		"message": "Turns what is said in the stream into text on the picture. “Only while muted” shows it when you mute the stream, and hides it when you turn the sound on again."
+	},
+	"F0912": {
+		"message": "Download"
+	},
+	"F0913": {
+		"message": "Spoken language"
+	},
+	"A0913": {
+		"message": "The language that is spoken in the stream. Captions are not translated."
+	},
+	"F0914": {
+		"message": "English"
+	},
+	"F0915": {
+		"message": "141 MB"
+	},
+	"F0916": {
+		"message": "The smallest download, the lightest for the computer, and the fewest mistakes. No capital letters or punctuation."
+	},
+	"F0917": {
+		"message": "All other languages"
+	},
+	"F0918": {
+		"message": "785 MB"
+	},
+	"F0919": {
+		"message": "One download for all of them. Works the computer about twice as hard, and makes more mistakes."
+	},
+	"F0920": {
+		"message": "Each language is a download of its own. Chrome chooses which languages there are."
+	},
+	"F0921": {
+		"message": "Your browser makes the text on this computer. The sound is not sent anywhere. Each download is only needed once. Expect mistakes, most of all with music or game sounds. In split view one stream at a time has captions: click a stream to choose it."
+	},
+	"F0922": {
+		"message": "Place"
+	},
+	"F0923": {
+		"message": "Bottom"
+	},
+	"F0924": {
+		"message": "Middle"
+	},
+	"F0925": {
+		"message": "Top"
+	},
+	"F0926": {
+		"message": "Where you dragged it"
+	},
+	"F0927": {
+		"message": "You can also drag the captions to any place on the picture."
+	},
+	"F0928": {
+		"message": "Text size, %"
+	},
+	"F0929": {
+		"message": "Font"
+	},
+	"F0930": {
+		"message": "Standard"
+	},
+	"F0931": {
+		"message": "Serif, like a book"
+	},
+	"F0932": {
+		"message": "Typewriter"
+	},
+	"F0933": {
+		"message": "Handwritten"
+	},
+	"F0934": {
+		"message": "Narrow"
+	},
+	"F0935": {
+		"message": "Text color"
+	},
+	"F0936": {
+		"message": "Background color"
+	},
+	"F0937": {
+		"message": "Background strength, %"
+	},
+	"A0937": {
+		"message": "0: no background. 100: nothing of the picture shows through."
+	},
+	"F0938": {
+		"message": "Lines shown"
+	},
+	"F0939": {
+		"message": "Back to standard"
+	},
+	"F0940": {
+		"message": "Voices (experimental)"
+	},
+	"F0941": {
+		"message": "One color for everyone"
+	},
+	"F0942": {
+		"message": "A color for each voice"
+	},
+	"F0943": {
+		"message": "Experimental: OmniPlayer listens for who is talking and gives each voice its own color. It gets voices wrong now and then, most of all when people talk over each other or the game is loud. The first words of a new voice can have the wrong color. It makes the computer work harder. This too happens on this computer only."
+	},
+	"J0906": {
+		"message": "This is how your captions will look while someone is talking in the stream"
+	},
+	"J0907": {
+		"message": "Captions need Firefox 160 or newer."
+	},
+	"J0908": {
+		"message": "Captions need Chrome 139 or newer."
+	},
+	"J0909": {
+		"message": "YouTube streams play in YouTube's own player, so OmniPlayer can't caption them. Some have captions of their own: use the CC button there."
+	},
+	"J0910": {
+		"message": "This language has to be downloaded once before captions can start."
+	},
+	"J0911": {
+		"message": "Firefox asks first, then downloads. You can keep watching. Captions start by themselves."
+	},
+	"J0912": {
+		"message": "Downloading. You can keep watching. Captions start by themselves."
+	},
+	"J0913": {
+		"message": "The download didn't finish. Check the internet connection and that the browser allows it, then try again."
+	},
+	"J0914": {
+		"message": "Another stream has the captions now. Click this stream to move them here."
+	},
+	"J0915": {
+		"message": "No words for a while. Either nobody is talking, or this computer is too slow for captions."
+	},
+	"J0916": {
+		"message": "Ready. Captions come when you mute the stream."
+	},
+	"J0918": {
+		"message": "The colors could not start on this computer, so everyone has the same color."
+	},
+	"J0917": {
+		"message": "Captions are on."
 	}
 }

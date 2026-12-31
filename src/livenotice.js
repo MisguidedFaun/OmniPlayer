@@ -1,11 +1,11 @@
 'use strict';
 
-// A notice inside the player when a channel with a bell goes live, because the system can hide its own
-// notifications in full screen. background-common.js finds out and tells it. It never changes the stream by itself.
+// A notice inside the player when a channel with a bell goes live. background-common.js finds out and tells it, and
+// shows a notification of the system only if no visible player answers. It never changes the stream by itself.
 (() => {
 	const SHOW_FOR = 20e3;
 	const _elNotice = NodeById('livenotice');
-	// {sLogin, sName, sText, sAvatar}
+	// {sLogin, sName, sText, sMessage, sAvatar}
 	const _aoWaiting = [];
 	let _oShown = null;
 	let _oTime = null;
@@ -58,13 +58,29 @@
 			}
 		}));
 	}
-	chrome.runtime.onMessage.addListener(AddHandlerExceptions(oMessage => {
+	function handOverWaiting() {
+		if (_aoWaiting.length && m_Settings.Get('nLiveNotice') === NOTICE_AUTO) {
+			chrome.runtime.sendMessage({
+				sRequest: 'LiveNoticesNotShown',
+				aoNews: _aoWaiting.splice(0)
+			});
+		}
+	}
+	document.addEventListener('visibilitychange', () => {
+		if (document.hidden) {
+			handOverWaiting();
+		}
+	});
+	// For example after Watch.
+	window.addEventListener('pagehide', handOverWaiting);
+	chrome.runtime.onMessage.addListener(AddHandlerExceptions((oMessage, _, fnReply) => {
 		if (!oMessage || oMessage.sRequest !== 'LiveNotice' || document.hidden || g_sSplitPane && g_sSplitPane !== '1') {
 			return;
 		}
 		if (oMessage.sLogin === (m_Twitch.getCodeChannel() || g_sCodeInUrl) || _asSplitChannels.includes(oMessage.sLogin)) {
 			return;
 		}
+		fnReply(true);
 		_aoWaiting.push(oMessage);
 		if (!_oShown) {
 			showNext();

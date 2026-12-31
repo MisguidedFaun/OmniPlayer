@@ -1,6 +1,6 @@
 # OmniPlayer privacy policy
 
-This policy covers the OmniPlayer browser extension for Chrome and Firefox. Last changed: 30 December 2026.
+This policy covers the OmniPlayer browser extension for Chrome and Firefox. Last changed: 31 December 2026.
 
 OmniPlayer has no server of its own. Its developer receives no data from you.
 
@@ -12,6 +12,7 @@ OmniPlayer has no server of its own. Its developer receives no data from you.
 - **Live alerts.** If you turn on alerts, OmniPlayer asks each site about once a minute whether the channels you chose are live.
 - **Raids and hosts.** To notice them, OmniPlayer connects to Twitch, or to Pusher, the service Kick uses for this. The connection names the channel.
 - **BetterTTV and 7TV emotes.** These are off at first. If you turn them on, the channel's Twitch number is sent to betterttv.net and 7tv.io to get its emotes.
+- **Live captions** (in versions after 1.7.0). These are off at first. If you turn them on, your browser turns the stream's sound into text on your computer. The sound and the text are not sent to anyone and not stored. If you click "Download", the browser gets the files for the language from its maker, Mozilla or Google. You can also turn on a color for each voice. OmniPlayer then compares the voices in the stream on your computer to guess when another person talks. It doesn't know who they are. What it remembers of the voices stays in memory and is gone when you close the player or turn the captions off; nothing is stored or sent.
 
 These connections are encrypted (HTTPS or WSS). Each service handles the data under its own privacy policy.
 

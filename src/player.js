@@ -1734,7 +1734,7 @@ const m_Clicks = (() => {
 	function start() {
 		NodeById('eye').addEventListener('click', handleLeft);
 		NodeById('eye').addEventListener('dblclick', handleDouble);
-		for (const sId of [ 'nClickLeft', 'nClickDouble', 'nClickMiddle', 'nClickRight' ]) {
+		for (const sId of [ 'nClickLeft', 'nClickDouble', 'nClickMiddle', 'nClickRight', 'nLiveNotice' ]) {
 			NodeById(sId).addEventListener('change', handleChange);
 		}
 	}
@@ -2493,6 +2493,9 @@ const m_News = (() => {
 	}
 	function Start() {
 		const {vCurrent: sPreviousVersion} = m_Settings.GetParamsSettings('sPreviousVersion');
+		for (const elVersion of document.querySelectorAll('.show-version')) {
+			elVersion.textContent = `OmniPlayer ${VERSION_EXTENSION}`;
+		}
 		if (sPreviousVersion !== VERSION_EXTENSION) {
 			// Fork: no news / welcome / donation popup and no news button; just remember the version.
 			m_Log.Notice(`[News] Extension version changed from ${sPreviousVersion} to ${VERSION_EXTENSION}`);
@@ -3086,6 +3089,7 @@ const m_Control = (() => {
 		NodeById('readdeletedchat').checked = m_Settings.Get('bReadDeletedChat');
 		NodeById('autoclaimpoints').checked = m_Settings.Get('bAutoClaimPoints');
 		NodeById('hidebonusbanner').checked = m_Settings.Get('bHideBonusBanner');
+		NodeById('nLiveNotice').value = m_Settings.Get('nLiveNotice');
 		document.querySelector(`input[name="followraid"][value="${m_Settings.Get('nFollowRaid')}"]`).checked = true;
 		NodeById('bttvemotes').checked = m_Settings.Get('bBttvEmotes');
 		NodeById('animationinterface').checked = m_Settings.Get('bAnimationInterface');
@@ -3513,6 +3517,7 @@ const m_Control = (() => {
 
 const m_Chat = (() => {
 	let _elChat = null;
+	let _bChatStarted = false; // Before that the iframe is still empty and Chrome logs an error for each message to it.
  //! <iframe>
 		function GetPlacementPanel() {
 		switch (getComputedStyle(document.getElementById('playerandchat')).flexDirection) {
@@ -3539,6 +3544,7 @@ const m_Chat = (() => {
 		const sUrl = m_Twitch.openChat();
 		m_Log.Info(`[Chat] Inserting iframe ${sUrl}`);
 		_elChat = document.createElement('iframe');
+		_bChatStarted = false;
 		_elChat.src = sUrl;
 		_elChat.id = 'chatbox';
 		_elChat.width = m_Settings.Get('nWidthPanelChat');
@@ -3741,7 +3747,7 @@ const m_Chat = (() => {
 	}
 	function postStyleFloating() {
 		document.body.style.setProperty('--floatbackground', m_Settings.Get('nBackgroundFloatingChat'));
-		if (_elChat && m_Twitch === m_TwitchSite) {
+		if (_elChat && _bChatStarted && m_Twitch === m_TwitchSite) {
 			_elChat.contentWindow.postMessage({
 				tw5floating: isFloating(),
 				nBackground: m_Settings.Get('nBackgroundFloatingChat')
@@ -3841,6 +3847,7 @@ const m_Chat = (() => {
 		// content.js in the chat asks for its style when it starts.
 		window.addEventListener('message', AddHandlerExceptions(oEvent => {
 			if (_elChat && oEvent.source === _elChat.contentWindow && oEvent.origin === 'https://www.twitch.tv' && oEvent.data && oEvent.data.tw5chatstarted === true) {
+				_bChatStarted = true;
 				postStyleFloating();
 			}
 		}));
@@ -4831,7 +4838,9 @@ const m_List = (() => {
 				});
 			}
 			let nStartUpdate;
+			let bVariantsKnown = false;
 			oPromise.then(() => {
+				bVariantsKnown = true;
 				if (oSelectedVariant === null) {
 					oSelectedVariant = this.selectVariantBroadcast(oListVariants.aoVariants);
 				}
@@ -4858,7 +4867,7 @@ const m_List = (() => {
 				m_Loader.LoadNextSegment();
 			}).catch(AddHandlerExceptions(vReason => {
 				if (typeof vReason == 'string') {
-					this._listNotUpdated(oCancelPromise, vReason);
+					this._listNotUpdated(oCancelPromise, vReason, bVariantsKnown);
 					m_Loader.LoadNextSegment();
 				} else if (vReason === CancelPromise.REASON) {
 					m_Log.Info(`[List] List update cancelled ${+this._bNoAds}`);
@@ -4916,8 +4925,18 @@ const m_List = (() => {
 	class UpdateListsWithAds extends UpdateLists {
 		constructor() {
 			super(false);
+			this._cUnreachable = 0;
+			this._cRefused = 0;
+			this._bReloadedVariants = false;
 		}
 		_updatedListSegments(bShortenedInterval) {
+			this._cUnreachable = this._cRefused = 0;
+			if (this._bReloadedVariants) {
+				this._bReloadedVariants = false;
+				if (_nState === STATE_START_BROADCAST) {
+					m_Event.PostEvent('list-selectedvariantbroadcast', [ this.oListVariants.aoVariants, this.oSelectedVariant ]);
+				}
+			}
 			const bListEndingAds = thisListEndingAds(this.oListSegments);
 			if (!_bInProgressAds || !bListEndingAds) {
 				bShortenedInterval = AddSegmentsInQueue(this.oListVariants, this.oListSegments, this.oSelectedVariant) || bShortenedInterval;
@@ -4928,11 +4947,35 @@ const m_List = (() => {
 			setStateAds(bListEndingAds);
 			return bListEndingAds ? INTERVAL_UPDATE_LIST_WITH_ADS : getIntervalUpdateListSegments(this.oListSegments, bShortenedInterval);
 		}
-		_listNotUpdated(oCancelPromise, sReason) {
+		// A request that got no proper answer says nothing about the broadcast: what is in the buffer plays on, and the
+		// list is asked for again. Only the end of the list, or a refusal of the variants, ends the broadcast.
+		_tryAgain(oCancelPromise, sReason, bVariantsKnown) {
+			const MAX_REFUSED = 2;
+			const nCode = sReason.startsWith(CODE_RESPONSE) ? Number(sReason.slice(CODE_RESPONSE.length)) : 0;
+			if (_nState === STATE_FINISHING_BROADCAST) {
+				return false;
+			}
+			if (nCode >= 500 || nCode === 429 || /^(?:Event occurred|Instead of a playlist|The server could not)/.test(sReason)) {
+				m_Log.Warn(`[List] No connection, trying again. ${sReason}`);
+				this._update(oCancelPromise, Math.min(500 * 2 ** this._cUnreachable++, 5e3));
+				return true;
+			}
+			if (nCode !== 0 && bVariantsKnown && this._cRefused < MAX_REFUSED) {
+				// The address of the list no longer works.
+				m_Log.Warn(`[List] Getting new addresses. ${sReason}`);
+				this._cRefused++;
+				this._bReloadedVariants = true;
+				this.wipe();
+				this._update(oCancelPromise, MIN_INTERVAL_UPDATE_LISTS);
+				return true;
+			}
+			return false;
+		}
+		_listNotUpdated(oCancelPromise, sReason, bVariantsKnown) {
 			if (sReason === 'DENIED_IN_ACCESS') {
 				m_Control.StopViewBroadcast();
 				m_Notification.ShowRear();
-			} else {
+			} else if (!this._tryAgain(oCancelPromise, sReason, bVariantsKnown)) {
 				m_Log[sReason === 'END_LIST' ? 'Notice' : 'Warn'](`[List] Broadcast finished. ${sReason}`);
 				FinishBroadcast();
 				this._update(oCancelPromise, getIntervalUpdateListVariants());
@@ -5663,6 +5706,48 @@ const m_Converter = (() => {
 	};
 })();
 
+// Says so when the stream stops because its site can't be reached, instead of "Loading" or "offline".
+// player.css shows it only while nothing plays.
+const m_Connection = (() => {
+	const _setFailing = new Set();
+	// Chrome holds back an extension's requests for a while after an answer 5xx, and then calls them failed.
+	const REMEMBER_SERVER = 15e3;
+	let _nServerFailed = -Infinity;
+	// The kind of a request that the stream needs, else ''. The requests for ads' backup streams end with 1.
+	function getKind(sTitle) {
+		const asKind = /^(?:(variant list|segment list|broadcast token) 0$|(segment|init segment)\b(?! list))/.exec(sTitle);
+		return !asKind ? '' : asKind[1] ? 'list' : 'segment';
+	}
+	function show() {
+		const sSite = Text(`J0${g_sCodeInUrl.startsWith(KICK_PREFIX) ? '900' : '899'}`);
+		const bNoInternet = !navigator.onLine;
+		const bServer = performance.now() - _nServerFailed < REMEMBER_SERVER && !bNoInternet;
+		NodeById('trouble-title').textContent = Text(bServer ? 'J0895' : 'J0892').replace('%', () => sSite);
+		NodeById('trouble-text').textContent = Text(bNoInternet ? 'J0894' : bServer ? 'J0896' : 'J0893').replace('%', () => sSite);
+		document.body.classList.toggle('trouble', _setFailing.size !== 0);
+	}
+	function failed(sTitle, nCode) {
+		const sKind = getKind(sTitle);
+		if (sKind) {
+			_setFailing.add(sKind);
+			if (nCode !== 0) {
+				_nServerFailed = performance.now();
+			}
+			show();
+		}
+	}
+	function succeeded(sTitle) {
+		if (_setFailing.delete(getKind(sTitle))) {
+			_nServerFailed = -Infinity;
+			show();
+		}
+	}
+	return {
+		failed,
+		succeeded
+	};
+})();
+
 const m_Loader = (() => {
 	const MAX_COUNT_ATTEMPTS = 2;
 	function Load(oCancelPromise, sMethod, sUrl, nNotLonger, oHeaders, vBody, sTitle, bLog, vTypeData) {
@@ -5750,6 +5835,9 @@ const m_Loader = (() => {
 	});
 	const HandleError = AddHandlerExceptions(({target: oRequest, type: sTypeEvent}) => {
 		m_Log.Warn(`[Loader] Failed to load ${oRequest._sTitle}. Event occurred ${sTypeEvent}` + ` readyState=${oRequest.readyState}` + (oRequest._bLog && typeof oRequest._vTypeData == 'number' ? ` WaitingForResponse=${oRequest._nWaitingResponse}ms` : ``));
+		if (sTypeEvent !== 'abort') {
+			m_Connection.failed(oRequest._sTitle, 0);
+		}
 		if (sTypeEvent === 'abort' || !PostRequest(oRequest, true)) {
 			if (oRequest.responseType === 'arraybuffer') {
 				m_Stats.LoadedSegment(NaN, NaN, NaN, oRequest._nWaitingResponse);
@@ -5765,6 +5853,7 @@ const m_Loader = (() => {
 			const nDurationDownload = Math.round(performance.now() - oRequest._nTimeSendingRequest);
 			oRequest._oCancelPromise && oRequest._oCancelPromise.ReplaceHandler(null);
 			m_Log.Info(`[Loader] Loaded ${oRequest._sTitle} in ${nDurationDownload}ms` + (oRequest._bLog && typeof oRequest._vTypeData == 'number' ? ` WaitingForResponse=${oRequest._nWaitingResponse}ms` : ``) + (typeof oRequest._vTypeData == 'number' ? ` Ratio=${m_Log.F1(nDurationDownload / oRequest._vTypeData / 1e3)}` : ``) + (nCode === 200 ? `` : ` Code=${nCode} ${oRequest.statusText}`) + (oRequest._vTypeData === 'none' ? '' : oRequest._bLog && IsNonEmptyString(oRequest.response) ? `\n${oRequest.response}` : oRequest.responseType === 'arraybuffer' ? ` Size=${oRequest.response.byteLength}bytes` : ` Size=${oRequest.response.length}characters`));
+			m_Connection.succeeded(oRequest._sTitle);
 			if (oRequest._nNotLonger !== 0) {
 				m_Stats.DownloadedSomething(GetSizeResponse(oRequest));
 			}
@@ -5792,6 +5881,11 @@ const m_Loader = (() => {
 			}
 		} else {
 			m_Log.Warn(`[Loader] Failed to load ${oRequest._sTitle}. ${CODE_RESPONSE + nCode} ${oRequest.statusText}` + (oRequest._bLog && typeof oRequest._vTypeData == 'number' ? ` WaitingForResponse=${oRequest._nWaitingResponse}ms` : ``) + (IsNonEmptyString(oRequest.response) ? `\n${oRequest.response}` : oRequest.response === null ? ' response=null' : oRequest.responseType === 'arraybuffer' ? ` Size=${oRequest.response.byteLength}bytes` : ` Size=${oRequest.response.length}characters`));
+			if (nCode >= 500) {
+				m_Connection.failed(oRequest._sTitle, nCode);
+			} else {
+				m_Connection.succeeded(oRequest._sTitle);
+			}
 			if (nCode >= 400 && nCode <= 499 || oRequest.response === null || !PostRequest(oRequest, true)) {
 				if (oRequest.responseType === 'arraybuffer') {
 					m_Stats.LoadedSegment(NaN, NaN, NaN, oRequest._nWaitingResponse);
@@ -7016,10 +7110,30 @@ const m_Followed = (() => {
 			}, fnResolve);
 		});
 	}
+	// A stream that has just stopped often comes back at once, so it isn't called offline yet.
+	const CALL_OFFLINE_AFTER = 3e4;
+	let _nTimerInterrupted = 0;
+	let _bPlayed = false;
+	function watchInterruption(nState) {
+		if (nState === STATE_PLAYBACK) {
+			_bPlayed = true;
+		}
+		clearTimeout(_nTimerInterrupted);
+		_nTimerInterrupted = 0;
+		if (nState === STATE_FINISHING_BROADCAST && _bPlayed) {
+			_nTimerInterrupted = setTimeout(AddHandlerExceptions(() => {
+				_nTimerInterrupted = 0;
+				_bPlayed = false;
+				updateOffline();
+			}), CALL_OFFLINE_AFTER);
+		}
+		updateOffline();
+	}
 	// The screen of a stream that is offline.
 	function updateOffline() {
+		NodeById('offline-text').textContent = Text(_nTimerInterrupted ? 'J0898' : 'J0777');
 		const sCode = m_Twitch.getCodeChannel() || g_sCodeInUrl;
-		NodeById('offline-title').textContent = !sCode ? Text('J0800') : Text('J0778').replace('%', () => _sNameChannel || nameFromCode(sCode));
+		NodeById('offline-title').textContent = !sCode ? Text('J0800') : Text(_nTimerInterrupted ? 'J0897' : 'J0778').replace('%', () => _sNameChannel || nameFromCode(sCode));
 		const elAlert = NodeById('offline-alert');
 		const bOn = _oAlerts.hasOwnProperty(sCode);
 		elAlert.textContent = Text(bOn ? 'J0781' : 'J0779');
@@ -7030,7 +7144,7 @@ const m_Followed = (() => {
 		const sCode = m_Twitch.getCodeChannel();
 		setAlert(sCode, !_oAlerts.hasOwnProperty(sCode));
 	}));
-	m_Event.AddHandler('control-changedstate', updateOffline);
+	m_Event.AddHandler('control-changedstate', watchInterruption);
 	m_Event.AddHandler('twitch-receivedmetadatachannel', ({sName}) => {
 		_sNameChannel = sName;
 		updateOffline();

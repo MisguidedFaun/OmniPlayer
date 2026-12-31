@@ -24,7 +24,7 @@ def content(matches, js, run_at='document_start', world=None, exclude=None):
 
 
 COMMON = {
-    'name': 'OmniPlayer',
+    'name': 'OmniPlayer for Twitch',  # in the stores and the browser's list. Everywhere else it is OmniPlayer
     'short_name': 'OmniPlayer',
     'version': VERSION,
     'description': '__MSG_M0001__',

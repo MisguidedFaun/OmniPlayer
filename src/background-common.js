@@ -317,23 +317,39 @@ async function alertsQueryTwitch(logins) {
 	}
 	return users;
 }
-function alertsNotify(login, user) {
+// The setting nLiveNotice, as in common.js. NOTICE_AUTO: a player that the viewer can see shows the news itself.
+// If none does, the system's notification is used, so that nothing gets lost: the tab is hidden, the browser is
+// minimized or no player is open.
+const NOTICE_AUTO = 0, NOTICE_DESKTOP = 2, NOTICE_PLAYER = 3;
+async function alertsWhere() {
+	return (await api.storage.local.get('nLiveNotice')).nLiveNotice || NOTICE_AUTO;
+}
+const ALERTS_WAIT_FOR_PLAYER = 2e3;
+async function alertsNotify(login, user) {
 	const game = user.stream.game && user.stream.game.displayName;
 	const title = user.broadcastSettings && user.broadcastSettings.title;
-	const message = [ game, title ].filter(text => text).join('\n');
-	// The open players show it too. Without one there is nobody to receive it.
-	api.runtime.sendMessage({
-		sRequest: 'LiveNotice',
+	const news = {
 		sLogin: login,
 		sName: user.displayName || login,
 		sText: game || title || '',
+		sMessage: [ game, title ].filter(text => text).join('\n'),
 		sAvatar: user.profileImageURL || ''
-	}).catch(() => {});
-	return api.notifications.create(`live:${login}`, {
+	};
+	const where = await alertsWhere();
+	const shown = where !== NOTICE_DESKTOP && await Promise.race([ api.runtime.sendMessage({
+		sRequest: 'LiveNotice',
+		...news
+	}).catch(() => false), new Promise(resolve => setTimeout(resolve, ALERTS_WAIT_FOR_PLAYER, false)) ]);
+	if (where === NOTICE_AUTO ? shown !== true : where !== NOTICE_PLAYER) {
+		await alertsNotifyOnDesktop(news);
+	}
+}
+function alertsNotifyOnDesktop(news) {
+	return api.notifications.create(`live:${news.sLogin}`, {
 		type: 'basic',
 		iconUrl: api.runtime.getURL('icons/128.png'),
-		title: api.i18n.getMessage('J0776').replace('%', () => user.displayName || login),
-		message
+		title: api.i18n.getMessage('J0776').replace('%', () => news.sName),
+		message: news.sMessage
 	});
 }
 async function alertsCheck() {
@@ -436,6 +452,14 @@ api.runtime.onMessage.addListener((oMessage, oSender, fnReply) => {
 			bFound: true
 		}));
 		return true;
+	}
+});
+// The player was hidden or closed before it could show these.
+api.runtime.onMessage.addListener(oMessage => {
+	if (oMessage && oMessage.sRequest === 'LiveNoticesNotShown' && Array.isArray(oMessage.aoNews)) {
+		for (const news of oMessage.aoNews) {
+			alertsNotifyOnDesktop(news).catch(error => console.warn('[OmniPlayer] live alerts:', error));
+		}
 	}
 });
 // Whether the channel is live now, for the message of the sleep timer. Without an answer it counts as live.

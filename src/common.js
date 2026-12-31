@@ -40,6 +40,14 @@ const STEP_DECREASE_VOLUME_KEYBOARD = 2;
 // What to do when the streamer raids another channel.
 const RAID_ASK = 0, RAID_FOLLOW = 1, RAID_STAY = 2;
 
+// Where the news shows that a chosen channel is live. NOTICE_AUTO: in a visible player, else on the desktop.
+// background-common.js has the same numbers.
+const NOTICE_AUTO = 0, NOTICE_BOTH = 1, NOTICE_DESKTOP = 2, NOTICE_PLAYER = 3;
+
+// When live captions show, and where. CAPTIONS_DRAGGED: at nCaptionsLeft and nCaptionsTop.
+const CAPTIONS_OFF = 0, CAPTIONS_ALWAYS = 1, CAPTIONS_MUTED = 2;
+const CAPTIONS_BOTTOM = 0, CAPTIONS_MIDDLE = 1, CAPTIONS_TOP = 2, CAPTIONS_DRAGGED = 3;
+
 // What a click on the video does. CLICK_AS_WHEEL: until 1.6.0 the middle button went with bChangeVolumeWheel.
 const CLICK_AS_WHEEL = -1, CLICK_NOTHING = 0, CLICK_PAUSE = 1, CLICK_MUTE = 2, CLICK_FULLSCREEN = 3, CLICK_MENU = 4, CLICK_CHAT = 5;
 
@@ -656,6 +664,21 @@ const m_Settings = (() => {
 		bHideBonusBanner: Setting.Create(false),
 		bEvenSoundForSleep: Setting.Create(true),
 		nFollowRaid: Setting.CreateEnum(RAID_ASK, [ RAID_ASK, RAID_FOLLOW, RAID_STAY ]),
+		nLiveNotice: Setting.CreateEnum(NOTICE_AUTO, [ NOTICE_AUTO, NOTICE_BOTH, NOTICE_DESKTOP, NOTICE_PLAYER ]),
+		nCaptions: Setting.CreateEnum(CAPTIONS_OFF, [ CAPTIONS_OFF, CAPTIONS_ALWAYS, CAPTIONS_MUTED ]),
+		sCaptionsLanguage: Setting.Create('en-US'),
+		nCaptionsPlace: Setting.CreateEnum(CAPTIONS_BOTTOM, [ CAPTIONS_BOTTOM, CAPTIONS_MIDDLE, CAPTIONS_TOP, CAPTIONS_DRAGGED ]),
+		// The middle of the captions, as a share of the player's width and height.
+		nCaptionsLeft: Setting.CreateRange(.5, 0, 1),
+		nCaptionsTop: Setting.CreateRange(.5, 0, 1),
+		nCaptionsSize: Setting.CreateRange(100, 50, 300),
+		sCaptionsFont: Setting.CreateEnum('standard', [ 'standard', 'serif', 'typewriter', 'handwritten', 'narrow' ]),
+		sCaptionsColor: Setting.Create('#ffffff'),
+		sCaptionsBackground: Setting.Create('#000000'),
+		nCaptionsOpacity: Setting.CreateRange(75, 0, 100),
+		nCaptionsLines: Setting.CreateRange(2, 1, 5),
+		// 1: a color for each voice.
+		nCaptionsVoices: Setting.CreateEnum(0, [ 0, 1 ]),
 		nSizeInterface: Setting.CreateRange(isMobileDevice() ? 115 : 100, 50, 200),
 		nIntervalAutoHide: Setting.CreateRange(4, .5, 60),
 		bAnimationInterface: Setting.Create(!isMobileDevice()),

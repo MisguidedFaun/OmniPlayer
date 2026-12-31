@@ -508,3 +508,6 @@ body:is(.look-christmas,.look-summer) .panel{overflow-x:clip;overflow-y:visible}
 /* without the blur behind it, glass needs a darker ground */
 .slowcomputer.look-glass :is(.panel,.wnd,#raid,#livenotice,.slept-card){background:#22304ce0}
 .sound-hint,body[class*=look-] .setting-hint{color:var(--ink,#bbb)}body:is(.look-paper,.look-sakura,.look-frost,.look-ink,.look-summer) .sound-hint{opacity:.8}
+/* The list ends above the snow and the flames. */
+#playerbox:not(.narrowsettings)>.prefs>.groupsettings:is(.look-christmas *,.look-fire *){margin-bottom:1.6rem}
+#playerbox:not(.narrowsettings) .prefs-version:is(.look-christmas *,.look-fire *){margin-bottom:1.9rem}
