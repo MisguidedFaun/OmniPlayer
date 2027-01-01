@@ -27,7 +27,7 @@ It cannot play streams protected with DRM. Those are left to Twitch's own player
 | Chrome, Edge, Brave | [OmniPlayer in the Chrome Web Store](https://chromewebstore.google.com/detail/ddgkddnmpeihlkkcmnhnilldojiannlm) |
 | Android, Twitch only | [OmniPlayer 0.2.2](https://github.com/MisguidedFaun/OmniPlayer/raw/main/downloads/omniplayer-android-0.2.2.apk) |
 
-The code here is version 1.8.0, the same as in Firefox. Chrome has 1.7.0 so far, so it does not have the captions yet.
+The code here is version 1.8.0, the same as in both stores.
 
 To build the extension yourself, download this code, run `python3 build.py`, and look in the new `dist` folder.
 
