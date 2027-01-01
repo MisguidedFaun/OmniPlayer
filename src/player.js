@@ -7034,10 +7034,9 @@ const m_Followed = (() => {
 			const elName = document.createElement('div');
 			elName.className = 'followed-name';
 			elName.textContent = sName;
-			elName.append(createSiteMark(sCode));
 			const elCategory = document.createElement('div');
 			elCategory.className = 'followed-game';
-			elCategory.textContent = sCategory || sTitle;
+			elCategory.append(createSiteMark(sCode), sCategory || sTitle);
 			elInfo.append(elName, elCategory);
 			const elViewers = document.createElement('div');
 			elViewers.className = 'followed-viewers';

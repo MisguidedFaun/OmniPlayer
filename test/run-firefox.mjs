@@ -69,6 +69,8 @@ try {
 		check([ '|true', 'Captions need Firefox 160 or newer.|true' ].includes(await st()), 'captions: off at first', await st());
 		await set('nCaptions', 1); await sleep(1500); const s = await st(), has = await js(`return !!window.SpeechRecognition`); check(s.startsWith(has ? 'This language has to be downloaded' : 'Captions need Firefox 160') && s.endsWith(String(!has)), 'captions: ask for the download, or say that Firefox is too old', s);
 		check(await js(`return [...document.getElementById('sCaptionsLanguage').options].some(o => o.value === 'sv-SE' && o.text === 'Swedish') && getComputedStyle(document.getElementById('captions-english')).display !== 'none'`), 'captions: languages and their sizes');
+		await set('nCaptions', 0); await sleep(700); await js(`document.getElementById('togglecaptions').click()`); await sleep(1200);
+		check(await js(`return document.getElementById('prefs').classList.contains('windowopen') && document.getElementById('groupcaptions').checked && !document.getElementById('captions-status').hidden`), 'captions: the button opens the settings before the download');
 		await set('nCaptions', 0); await sleep(700);
 	}
 	if (want('float')) {
@@ -103,7 +105,7 @@ try {
 			{ type: 'pointerMove', x: 300, y: 300 }, { type: 'pointerMove', duration: 300, x: Math.round(r[0]), y: Math.round(r[1]) }, { type: 'pause', duration: 300 }, { type: 'pointerDown', button: 0 }, { type: 'pointerUp', button: 0 }] }] });
 		await sleep(1500);
 		await shot('followed');
-		const names = await js(`return [...document.querySelectorAll('.followed-name')].map(e => e.textContent).join()`);
+		const names = await js(`return [...document.querySelectorAll('.followed-name,#followed-list .followed-site')].map(e => e.textContent).join()`);
 		check(names === 'TS,FMP4,AV1', 'followed list: the watched channel first, then most viewers', names);
 		await js(`document.querySelector('.followed-item[href*=fmp4]').click()`); await sleep(6000);
 		check((await where()).endsWith('channel=fmp4') && (await state()).h === 1080, 'followed list: a click switches channel', await where());
@@ -217,8 +219,11 @@ try {
 		await player('kick:kick-one'); await sleep(5000);
 		await js(`document.getElementById('togglefollowed').dispatchEvent(new MouseEvent('mouseenter'))`); await sleep(4000);
 		await js(`document.getElementById('togglefollowed').click()`); await sleep(1000); await shot('kick');
-		const names = await js(`return [...document.querySelectorAll('.followed-name')].map(e => e.textContent).join()`);
-		check(names === 'KickOneKICK', 'kick: followed channels', names);
+		const names = await js(`return [...document.querySelectorAll('.followed-name,#followed-list .followed-site')].map(e => e.textContent).join()`);
+		check(names === 'KickOne,KICK', 'kick: followed channels', names);
+		await js(`document.querySelector('#followed-list .followed-bell').click()`); await sleep(1500);
+		const sNoBell = await js(`const sOld = document.body.className; const a = [...document.getElementById('look-prefs').options].map(e => e.value).filter(sLook => { document.body.className = sOld.replace(/look-\\w+/, 'look-' + sLook); return !getComputedStyle(document.querySelector('.followed-chip .followed-bell')).backgroundImage.includes('svg'); }); document.body.className = sOld; return a.join()`);
+		check(sNoBell === '', 'kick: the bell of a live alert shows in every theme', sNoBell);
 	}
 	if (want('new')) {
 		await player('fmp4'); await sleep(7000);
@@ -273,6 +278,11 @@ try {
 		const set = (ch, on) => js(`chrome.runtime.sendMessage({ sRequest: 'LiveAlert', sLogin: '${ch}', bOn: ${on}, bKnown: true })`);
 		await player('ts'); await sleep(3000); live.hang = 'kick.com'; await set('kick:kick-one', true); await set('hevc', true); await sleep(1500);
 		check(await kept() === 'hevc,kick:kick-one', 'alerts, a site that hangs: bells are saved at once', await kept());
+		const shared = () => js(`return new Promise(r => chrome.storage.sync.get(null, o => r(Object.keys(o).sort().join())))`);
+		check(await shared() === 'alert.hevc,alert.kick:kick-one', 'alerts: the list is in the browser\'s sync', await shared());
+		await js(`chrome.storage.sync.set({ 'alert.av1': { sName: 'From Laptop', nSetAt: Date.now() }, 'alert.kick:kick-one': { nOffAt: Date.now() + 1 } })`); await sleep(1000);
+		check(await kept() === 'av1,hevc' && await js(`return document.getElementById('followed-alertlist').textContent`).then(t => t.includes('From Laptop')), 'alerts: changes on another computer come in', await kept());
+		await js(`chrome.storage.sync.set({ 'alert.av1': { nOffAt: Date.now() + 2 }, 'alert.kick:kick-one': { sName: 'kick-one', nSetAt: Date.now() + 2 } })`); await sleep(1000);
 		await js(`localStorage.shown = ''; chrome.notifications.onClosed.addListener(id => { localStorage.shown += id; })`); live.hevc = 'q1'; for (let i = 0; i < 70 && await js(`return document.getElementById('livenotice').hidden`); i++) await sleep(1000); await sleep(3000);
 		check(await js(`return localStorage.shown`) === '', 'live notice: no desktop notification beside it', await js(`return localStorage.shown`)); check(await js(`const g = i => document.getElementById(i); return g('livenotice').offsetHeight > 0 && g('livenotice-title').textContent === 'HEVC is live' && g('livenotice-time').getBoundingClientRect().width < g('livenotice').offsetWidth`), 'live notice: shown in the player'); await shot('notice'); delete live.hang; delete live.hevc; await set('hevc', false); await set('kick:kick-one', false);
 	}
@@ -305,8 +315,8 @@ try {
 		check(box === '0,0,true,true,hidden', 'tiktok: chat', box); await wd('POST', '/frame', { id: null });
 		await go('https://www.tiktok.com/x'); await wd('POST', '/cookie', { cookie: { name: 'sessionid', domain: '.tiktok.com', path: '/', secure: true, sameSite: 'None', value: '1' } });
 		await player('tiktok:tik.one'); await sleep(4000); await js(`document.getElementById('togglefollowed').click()`); await sleep(2500);
-		const names = await js(`return [...document.querySelectorAll('.followed-name')].map(e => e.textContent).join()`);
-		check(names === 'Tik OneTikTok', 'tiktok: followed live channels', names);
+		const names = await js(`return [...document.querySelectorAll('.followed-name,#followed-list .followed-site')].map(e => e.textContent).join()`);
+		check(names === 'Tik One,TikTok', 'tiktok: followed live channels', names);
 	}
 	if (want('youtube')) {
 		await player('youtube:@youone'); await sleep(5000);
@@ -317,18 +327,19 @@ try {
 		check(await js(`return !!document.getElementById('chat')`), 'youtube: chat'); await wd('POST', '/frame', { id: null });
 		await go('https://www.youtube.com/embed/x'); await wd('POST', '/cookie', { cookie: { name: 'yt', domain: '.youtube.com', path: '/', secure: true, sameSite: 'None', value: '1' } });
 		await player('youtube:@youone'); await sleep(4000); await js(`document.getElementById('togglefollowed').click()`); await sleep(1500); await shot('youtube');
-		const names = await js(`return [...document.querySelectorAll('.followed-name')].map(e => e.textContent).join()`);
-		check(names === 'You OneYouTube,Tube TwoYouTube', 'youtube: subscribed live channels, the watched one first', names);
+		const names = await js(`return [...document.querySelectorAll('.followed-name,#followed-list .followed-site')].map(e => e.textContent).join()`);
+		check(names === 'You One,YouTube,Tube Two,YouTube', 'youtube: subscribed live channels, the watched one first', names);
 	}
 	if (want('fmp4')) await play('fmp4', 1080);
 	if (want('av1')) await play('av1', 1440);
 	if (want('hevc')) await play('hevc', 1440);
 	if (want('uhd')) await play('uhd', 2160);
 	if (want('ads')) {
-		await player('adspbp'); const log = [];
-		for (let i = 0; i < 37; i++) { await sleep(1000); log.push((await state()).h); }
+		await player('adspbp'); const log = [], notices = new Set();
+		for (let i = 0; i < 37; i++) { await sleep(1000); log.push((await state()).h); notices.add(await js(`return (() => { const e = document.querySelector('.hideads'), r = e.querySelector('.loader-run'), t = e.querySelector('.hideads-txt'); return !e.offsetHeight ? '' : [ getComputedStyle(r).animationName, getComputedStyle(t).animationName, r.parentNode.getBoundingClientRect().height <= t.offsetHeight * 1.3 ].join(); })()`)); }
 		console.log('   heights:', log.join(' '));
 		check(log.includes(1080) && log.includes(360) && !log.includes(720) && log.at(-1) === 1080, 'adspbp: next 360p backup during the ad break, then 1080p again');
+		check([...notices].join('|') === '|loader,none,true', 'adspbp: the notice shows only during the break, with the small drawing', [...notices].join('|'));
 	}
 	check(!seen.headers.length || seen.headers.every(h => h.origin === 'https://www.twitch.tv'), 'Origin header', JSON.stringify(seen.headers.at(-1)));
 } catch (e) { check(false, 'run', e.stack + '\n' + await where().catch(String) + '\n' + await js(`const f = document.querySelector('iframe[src="report.html"]'); return document.body.innerText.slice(0, 500) + (f ? [...f.contentDocument.querySelectorAll('[name=debug-crashreport]')].map(e => e.value.slice(0, 6000)).join() : '')`).catch(String)); }

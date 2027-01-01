@@ -42,6 +42,7 @@
 
 	// YouTube's own player keeps its sound to itself.
 	const isEmbedded = () => document.body.classList.contains('embedded');
+	const isStrip = nPlace => nPlace === CAPTIONS_BELOW || nPlace === CAPTIONS_ABOVE;
 	const getMode = () => m_Settings.Get('nCaptions');
 	const getLanguage = () => LANGUAGES.includes(m_Settings.Get('sCaptionsLanguage')) ? m_Settings.Get('sCaptionsLanguage') : ENGLISH;
 
@@ -125,6 +126,7 @@
 		return _bStarted && NodeById('prefs').classList.contains('windowopen') && NodeById('groupcaptions').checked && !isEmbedded();
 	}
 	function draw() {
+		showStrip();
 		const nLines = m_Settings.Get('nCaptionsLines');
 		const bExample = !_aoFinal.length && !_aoInterim.length;
 		const aoPieces = !bExample ? [ ..._aoFinal, ..._aoInterim ] : isExampleShown() ? split(Text('J0906')) : [];
@@ -181,19 +183,29 @@
 		_aoInterim = [];
 		draw();
 	}
+	// The strip is there as long as there are captions, also while nobody talks: the picture must not jump.
+	function showStrip() {
+		const bShow = areShown() || isExampleShown();
+		document.body.classList.toggle('captions-below', bShow && m_Settings.Get('nCaptionsPlace') === CAPTIONS_BELOW);
+		document.body.classList.toggle('captions-above', bShow && m_Settings.Get('nCaptionsPlace') === CAPTIONS_ABOVE);
+	}
 	function applyLook() {
 		const nPlace = m_Settings.Get('nCaptionsPlace');
 		const nLeft = nPlace === CAPTIONS_DRAGGED ? Limit(m_Settings.Get('nCaptionsLeft'), SIDE, 1 - SIDE) : .5;
 		const nTop = m_Settings.Get('nCaptionsTop');
 		const nLines = m_Settings.Get('nCaptionsLines');
 		_elBox.setAttribute('data-place', nPlace);
-		_elBox.classList.toggle('captions-fromtop', nPlace === CAPTIONS_TOP || nPlace === CAPTIONS_DRAGGED && nTop < .5);
+		_elBox.classList.toggle('captions-fromtop', nPlace === CAPTIONS_TOP || isStrip(nPlace) || nPlace === CAPTIONS_DRAGGED && nTop < .5);
 		_elBox.style.setProperty('--left', `${nLeft * 100}%`);
 		_elBox.style.setProperty('--top', `${nTop * 100}%`);
 		_elBox.style.setProperty('--width', `${Math.min(WIDTH, 2 * Math.min(nLeft, 1 - nLeft)) * 100}%`);
 		// The size goes with the size of the player.
 		const {clientWidth, clientHeight} = NodeById('playerbox');
-		_elBox.style.fontSize = `${Math.max(Math.min(clientHeight * .042, clientWidth * .026), 12) * m_Settings.Get('nCaptionsSize') / 100}px`;
+		// In a narrow player the bar has no room for one more button: the last ones would go out of it.
+		NodeById('togglecaptions').hidden = clientWidth < 625;
+		const nSize = Math.max(Math.min(clientHeight * .042, clientWidth * .026), 12) * m_Settings.Get('nCaptionsSize') / 100;
+		_elBox.style.fontSize = `${nSize}px`;
+		document.body.style.setProperty('--strip', `${Math.min(nSize * 1.5 * nLines, clientHeight * .4)}px`);
 		_elBox.style.setProperty('--lines', nLines);
 		_elBox.style.setProperty('--opacity', m_Settings.Get('nCaptionsOpacity') / 100);
 		_elBox.style.fontFamily = FONTS[m_Settings.Get('sCaptionsFont')];
@@ -486,6 +498,36 @@
 		NodeById('captions-time').textContent = `${Math.floor(nSeconds / 60)}:${String(nSeconds % 60).padStart(2, '0')}`;
 		_nTimerDownload = setTimeout(AddHandlerExceptions(showDownload), 1e3);
 	}
+	// The button in the bar tells whether this stream has captions now, and turns them on and off.
+	function areShown() {
+		return _sModel === 'available' && !_bWaitsForOther && !isEmbedded()
+			&& (getMode() === CAPTIONS_ALWAYS || getMode() === CAPTIONS_MUTED && _elVideo.muted && !_bMutedBySplit);
+	}
+	function showButton() {
+		document.body.classList.toggle('captionson', areShown());
+		showStrip();
+		NodeById('togglecaptions').title = Text(areShown() ? 'J0920' : 'J0919');
+	}
+	async function handleButton() {
+		if (_oWaiting && isWanted()) { // split view: moves them to this stream
+			takeTurn(true);
+			return;
+		}
+		const nMode = areShown() ? CAPTIONS_OFF : CAPTIONS_ALWAYS;
+		m_Settings.Change('nCaptions', nMode);
+		handleChange('nCaptions');
+		if (nMode === CAPTIONS_OFF) {
+			return;
+		}
+		await checkModel();
+		if (_sModel !== 'available' && getMode() !== CAPTIONS_OFF) {
+			// The settings have the download, or say why there are no captions. After the click, which closes windows.
+			setTimeout(AddHandlerExceptions(() => {
+				NodeById('groupcaptions').click();
+				m_Window.doOpen('prefs');
+			}));
+		}
+	}
 	function showStatus() {
 		const bOff = getMode() === CAPTIONS_OFF;
 		const sStatus = !SUPPORTED ? isFirefox() ? 'J0907' : 'J0908'
@@ -505,6 +547,7 @@
 		NodeById('voices-status').textContent = Text('J0918');
 		NodeById('voices-status').hidden = !isColored() || !m_Voices.hasFailed();
 		showDownload();
+		showButton();
 	}
 	function showSettings() {
 		for (const sId of LISTS) {
@@ -593,9 +636,13 @@
 		}
 		const {left, top, width, height} = NodeById('playerbox').getBoundingClientRect();
 		const nHalf = Math.min(_elBox.offsetHeight / height / 2, .5);
-		m_Settings.Change('nCaptionsPlace', CAPTIONS_DRAGGED);
+		// At the edge they go into the strip. Out of it, they have to be dragged a bit further.
+		const nBar = 2.125 * Number.parseFloat(getComputedStyle(document.documentElement).fontSize);
+		const nEdge = isStrip(m_Settings.Get('nCaptionsPlace')) ? nBar + Number.parseFloat(_elBox.style.fontSize) : nBar / 2;
+		const nMiddle = _oDrag.nCenterY + nMoveY - top;
+		m_Settings.Change('nCaptionsPlace', nMiddle + _elBox.offsetHeight / 2 > height - nEdge ? CAPTIONS_BELOW : nMiddle - _elBox.offsetHeight / 2 < nEdge ? CAPTIONS_ABOVE : CAPTIONS_DRAGGED);
 		m_Settings.Change('nCaptionsLeft', Round(Limit((_oDrag.nCenterX + nMoveX - left) / width, SIDE, 1 - SIDE), 3));
-		m_Settings.Change('nCaptionsTop', Round(Limit((_oDrag.nCenterY + nMoveY - top) / height, nHalf, 1 - nHalf), 3));
+		m_Settings.Change('nCaptionsTop', Round(Limit(nMiddle / height, nHalf, 1 - nHalf), 3));
 		showSettings();
 		applyLook();
 	}));
@@ -628,6 +675,7 @@
 				handleChange(sId);
 			}));
 		}
+		NodeById('togglecaptions').addEventListener('click', AddHandlerExceptions(handleButton));
 		NodeById('captions-download').addEventListener('click', AddHandlerExceptions(download));
 		NodeById('captions-standard').addEventListener('click', AddHandlerExceptions(() => {
 			for (const sName of LOOKS_CAPTIONS) {
@@ -661,14 +709,15 @@
 		_elVideo.addEventListener('volumechange', AddHandlerExceptions(() => {
 			_bMutedBySplit = _bMutedBySplit && _elVideo.muted;
 			update();
+			showButton();
 			if (getMode() === CAPTIONS_MUTED && !_elVideo.muted) {
 				clear();
 			}
 		}));
 		document.addEventListener('visibilitychange', AddHandlerExceptions(update));
 		// In split view: the stream that is clicked gets the captions.
-		window.addEventListener('pointerdown', AddHandlerExceptions(() => {
-			if (_oWaiting && isWanted()) {
+		window.addEventListener('pointerdown', AddHandlerExceptions(({target}) => {
+			if (_oWaiting && isWanted() && target !== NodeById('togglecaptions')) {
 				takeTurn(true);
 			}
 		}), true);

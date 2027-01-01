@@ -13,6 +13,7 @@
 	const _alien = { angle: -20, up: 0, size: 1, turn: 0, away: null };
 	let _here = false, _arriving = false, _aboard = false, _dragged = false;
 	let _scene = 0; // a new number ends the scene that is playing
+	let _house = null, _houseAge = 0;
 	let _pokes = 0, _sleepy = 0, _last = '';
 
 	const pick = list => list[Math.floor(Math.random() * list.length)];
@@ -34,10 +35,12 @@
 		});
 	}
 	const free = (ms, draw) => tween(ms, draw, null); // goes on when a scene ends
+	const PASSING = ['words', 'flash', 'snore', 'shot', 'mini', 'meteor'];
 	// A copy of one of the things that wait in the picture's defs.
 	function add(name, parent = $('things')) {
 		const el = $(`prop-${name}`).cloneNode(true);
 		el.removeAttribute('id');
+		if (PASSING.includes(name)) place(el, -999, 0); // until the first frame says where
 		parent.append(el);
 		return el;
 	}
@@ -45,6 +48,11 @@
 		const el = add('dot');
 		el.setAttribute('fill', color);
 		return el;
+	}
+
+	function spark(x, y) {
+		const el = add('flash');
+		free(220, t => { place(el, x, y, 60 * t, .7 * (1 - t)); }).then(() => el.remove());
 	}
 
 	function drawShip() {
@@ -103,7 +111,9 @@
 			$('mouth').setAttribute('d', 'M110 97q4 2.500 7-.5');
 		}, ms);
 	}
-	const shake = () => free(650, t => $('moon').setAttribute('transform', `rotate(${Math.sin(t * 6 * Math.PI) * 9 * (1 - t)} 124 89)`));
+	const shake = () => free(650, t => {
+		for (const id of ['moon', 'flags']) $(id).setAttribute('transform', `rotate(${Math.sin(t * 6 * Math.PI) * 9 * (1 - t)} 124 89)`);
+	});
 	function poke() {
 		wake(); shake(); dropFlag();
 		_pokes++;
@@ -173,6 +183,7 @@
 	}
 
 	// The scenes
+	const DAILY = ['wave', 'fish', 'sign', 'nap', 'flag', 'juggle', 'relief', 'pests', 'house', 'famous', 'army'];
 	const SCENES = {
 		async wave() { await walkTo(pick([-45, -10])); await wave(); },
 		async fish() {
@@ -238,6 +249,267 @@
 				await tween(450, t => balls.forEach((ball, i) => place(ball, at.x - 7 + (i - 1) * 10 * t, at.y - 24 + (i === 1 ? 4 : 45 * t * t), 300 * t)));
 				say('✶'); await hop(3, 250);
 			} finally { balls.forEach(ball => ball.remove()); }
+		},
+		// Turns his back and waters the stars, until the moon catches him at it.
+		async relief() {
+			await walkTo(-58);
+			for (const x of [-1, 1]) { gaze(x); await tween(450); }
+			gaze(0);
+			const back = add('back', $('alien'));
+			const { x, y } = spot(-58, 4);
+			const arc = add('arc'), line = arc.firstElementChild;
+			// Shows the part of the arc from one end to the other.
+			const pour = (from, to, sway = 0) => {
+				line.setAttribute('d', `M${x - 5} ${y}Q${x - 19 + sway} ${y - 11} ${x - 25 + sway} 139`);
+				line.setAttribute('stroke-dasharray', `0 ${from} ${Math.max(to - from, 0)} 2`);
+				show(arc, to > from);
+			};
+			$('arm').setAttribute('transform', 'rotate(95 4 -6)');
+			pour(0, 0);
+			try {
+				await tween(700);
+				await tween(600, t => pour(0, t * t));
+				say('♪');
+				await tween(1500, t => pour(0, 1, Math.sin(t * 4 * Math.PI) * 2));
+				say('♫');
+				await tween(900, t => pour(0, 1, Math.sin(t * 2 * Math.PI) * 2));
+				wake(4200); look(x, y);
+				await tween(500, t => pour(0, 1));
+				say('!');
+				await tween(550, t => pour(t, 1));
+				await tween(450, t => { _alien.turn = Math.sin(t * 8 * Math.PI) * 5; drawAlien(); });
+				back.remove(); $('arm').removeAttribute('transform');
+				await hop(6, 300);
+				for (const to of [1, -1, 1]) { gaze(to); await tween(350); }
+				gaze(0); await wave(1000);
+			} finally { arc.remove(); back.remove(); gaze(0); _alien.turn = 0; }
+		},
+		// Tiny ships bother him. He hits two of them, and his own ship takes the last one away.
+		async pests() {
+			await walkTo(-15);
+			const head = spot(-15, 15), minis = [0, 1, 2].map(i => ({ el: add('mini'), i, x: 250, y: 20 }));
+			const shots = new Set();
+			const around = (mini, time) => ({
+				x: head.x + Math.cos(time * 3.1 + mini.i * 2.1) * (22 + 4 * Math.sin(time * 5 + mini.i)),
+				y: head.y + Math.sin(time * 4.3 + mini.i * 2.1) * 13 - 3
+			});
+			let time = 0;
+			// Everybody who is left flies around his head.
+			const buzz = async (ms, draw = () => {}) => {
+				const from = time;
+				await tween(ms, t => {
+					time = from + t * ms / 1e3;
+					for (const mini of minis) {
+						const to = around(mini, time), old = mini.x, near = Math.min(1, time / 1.3);
+						mini.x = mix(250 - 30 * mini.i, to.x, smooth(near)); mini.y = mix(10 + 14 * mini.i, to.y, smooth(near));
+						place(mini.el, mini.x, mini.y, Math.max(-22, Math.min(22, (mini.x - old) * 9)));
+					}
+					gaze(Math.cos(time * 9), Math.sin(time * 7) * .7);
+					draw(t);
+				});
+			};
+			const shoot = async mini => {
+				const shot = add('shot'), { x, y } = mini, turn = Math.atan2(head.y - y, head.x - x) * 180 / Math.PI;
+				shots.add(shot);
+				await buzz(200, t => place(shot, mix(x, head.x, t), mix(y, head.y, t), turn));
+				shot.remove();
+				await buzz(280, t => { _alien.up = Math.sin(t * Math.PI) * 5; _alien.turn = Math.sin(t * 4 * Math.PI) * 9; drawAlien(); });
+			};
+			const swat = t => $('arm').setAttribute('transform', `rotate(${-50 + 60 * Math.cos(t * 6 * Math.PI)} 4 -6)`);
+			try {
+				await buzz(1300); say('?');
+				await buzz(500); await shoot(minis[0]); say('!');
+				await buzz(300); await shoot(minis[1]);
+				for (let i = 0; i < 2; i++) {
+					await buzz(900, swat);
+					const mini = minis.pop(), right = mini.x > head.x ? 1 : -1, { x, y } = mini;
+					say('✶');
+					free(900, t => { place(mini.el, x + right * 90 * t, y - 45 * t + 60 * t * t, 900 * t); mini.el.setAttribute('opacity', 1 - t * t); }).then(() => mini.el.remove());
+				}
+				await buzz(400); await shoot(minis[0]); say('!!');
+				const last = minis[0];
+				await Promise.all([ buzz(1000, swat), flyTo(head.x - 22, 22, 1000) ]);
+				minis.length = 0;
+				await beam(true);
+				const { x, y } = last;
+				await tween(700, t => { place(last.el, mix(x, _ship.x, smooth(t)), mix(y, _ship.y + 8, t), 720 * t, mix(1, .2, t)); });
+				last.el.remove();
+				await beam(false);
+				gaze(0); say('♥'); await hop();
+				await flyTo(HOME.x, HOME.y, 1000);
+				await wave(900);
+			} finally {
+				minis.forEach(({el}) => el.remove()); shots.forEach(shot => shot.remove());
+				gaze(0); _alien.turn = 0;
+			}
+		},
+		// Builds a house next to the place where his ship puts him down. It stays for some scenes.
+		async house() {
+			if (_house) return SCENES.wave();
+			await walkTo(-26);
+			const hammer = add('hammer', $('arm')), house = add('house', $('flags'));
+			const { x, y } = spot(5, 1), parts = [...house.querySelectorAll('.part')];
+			place(house, x, y, 5);
+			parts.forEach(part => show(part, false));
+			const order = [1, 2, 3, 0, 4];
+			$('alien').classList.remove('left');
+			try {
+				for (const i of order) {
+					const part = parts[i];
+					let done = 0;
+					await tween(1100, t => {
+						const f = Math.min(1, t / .35);
+						part.setAttribute('transform', `translate(0 ${-16 * (1 - smooth(f))})`); part.setAttribute('opacity', f);
+						const hit = t < .35 ? 0 : Math.abs(Math.sin((t - .35) / .65 * 3 * Math.PI));
+						$('arm').setAttribute('transform', `rotate(${45 * hit} 4 -6)`);
+						if (t >= .35 && Math.floor((t - .35) / .65 * 3) >= done && done < 3) { done++; spark(x - 10, y - 4 - 3 * order.indexOf(i)); }
+					});
+				}
+				_house = house; _houseAge = 0;
+			} finally { hammer.remove(); $('arm').removeAttribute('transform'); if (_house !== house) house.remove(); }
+			await hop(); await hop(); say('♥');
+			// Tries it out.
+			await tween(500);
+			await walkTo(3);
+			await tween(350, t => { _alien.size = 1 - .6 * t; $('alien').setAttribute('opacity', 1 - t); drawAlien(); });
+			try {
+				show(house.querySelector('.lit'), true);
+				for (let i = 0; i < 3; i++) {
+					const el = add('snore');
+					try { await tween(900, t => { place(el, x + 8 + 6 * t, y - 22 - 14 * t, 0, .7 + t); el.setAttribute('opacity', 1 - t); }); } finally { el.remove(); }
+				}
+				await tween(350, t => { _alien.size = .4 + .6 * t; $('alien').setAttribute('opacity', t); drawAlien(); });
+			} finally { _alien.size = 1; }
+			await walkTo(-22);
+		},
+		// How the house goes: a stone from space hits it, or the moon has to sneeze.
+		async meteor() {
+			if (!_house) return SCENES.wave();
+			await walkTo(-38); gaze(1, -.8);
+			const house = _house, { x, y } = spot(5, 8), meteor = add('meteor');
+			try {
+				say('!');
+				await tween(1100, t => place(meteor, mix(262, x, t * t), mix(-50, y, t * t)));
+				_house = null;
+				wake(3500); shake();
+				for (const part of house.querySelectorAll('.part')) {
+					const right = Math.random() * 2 - .7, turn = Math.random() * 700 - 350, up = 30 + 30 * Math.random();
+					free(1300, t => { part.setAttribute('transform', `translate(${right * 70 * t} ${-up * t * 2 + 150 * t * t}) rotate(${turn * t})`); part.setAttribute('opacity', 1 - t * t); });
+				}
+				for (let i = 0; i < 3; i++) spark(x + 8 * (i - 1), y);
+				free(1400).then(() => house.remove());
+				meteor.remove();
+				await hop(14, 500);
+				await tween(700);
+				say('…'); gaze(0, .8);
+				await tween(1500);
+			} finally { meteor.remove(); gaze(0); }
+		},
+		async sneeze() {
+			if (!_house) return SCENES.wave();
+			await walkTo(-42);
+			const house = _house, tilt = deg => $('moon').setAttribute('transform', `rotate(${deg} 124 89)`);
+			wake(1200);
+			try {
+				for (const deg of [-3, -6]) { await tween(500, t => tilt(deg * smooth(t))); say('?'); await tween(300, t => tilt(deg * (1 - t))); }
+				await tween(700, t => tilt(-11 * smooth(t)));
+				const el = add('words'); el.firstElementChild.textContent = 'ACHOO!';
+				free(1500, t => { place(el, 88 - 12 * t, 112 + 6 * t, -8, 1 + .3 * t); el.setAttribute('opacity', Math.min(1, 3 - 3 * t)); }).then(() => el.remove());
+				_house = null;
+				const at = spot(5, 1);
+				free(2600, t => { place(house, at.x + 130 * t, at.y - 90 * Math.sin(t * 2.4) * t - 20 * t, 5 + 520 * t, 1 - .5 * t); house.setAttribute('opacity', Math.min(1, 4 - 4 * t)); }).then(() => house.remove());
+				await Promise.all([ tween(500, t => tilt(mix(-11, 9, smooth(t)))), hop(16, 700) ]);
+				await tween(400, t => tilt(9 * (1 - t)));
+				say('!');
+				await walkTo(-28); gaze(1, -.6);
+				await tween(1200);
+				say('…');
+				await tween(900);
+			} finally { $('moon').removeAttribute('transform'); gaze(0); }
+		},
+		// People on the ground have noticed him, and television comes to film him.
+		async famous() {
+			await walkTo(-30);
+			const news = add('news'), part = name => news.querySelector(`.${name}`);
+			const put = (name, x, y = 144) => place(part(name), x, y);
+			const light = (target, on) => {
+				part('spot').setAttribute('d', `M80 122L${target.x - 13} ${target.y - 13}H${target.x + 13}Z`);
+				part('spot').setAttribute('opacity', .32 * on);
+			};
+			const flash = () => {
+				const el = add('flash'), [x, y] = pick([ [52, 128], [176, 127], [168, 126], [41, 131] ]);
+				free(260, t => { place(el, x, y, 40 * t, 1.3 - t); el.setAttribute('opacity', 1 - t); }).then(() => el.remove());
+			};
+			// Flashes at irregular times while something else goes on.
+			let next = 0;
+			const filmed = async (ms, draw = () => {}) => { let last = 0; await tween(ms, t => { draw(t); next -= t * ms - last; last = t * ms; if (next < 0) { next = 150 + Math.random() * 450; flash(); } }); };
+			const walkers = (name, from, to, t, x = mix(from, to, t)) => put(name, x, 144 - Math.abs(Math.sin(t * 9 * Math.PI)) * 1.800);
+			put('van', -40); put('crew', -60); put('crowd', 250); put('banner', 0, -40);
+			try {
+				await tween(1500, t => walkers('crowd', 250, 164, t)); say('?');
+				await tween(1500, t => { put('van', mix(-40, 80, smooth(t))); });
+				await tween(1300, t => walkers('crew', -60, 20, t));
+				await tween(350, t => light(spot(-30, 8), t)); say('!'); await filmed(700);
+				await filmed(700, t => put('banner', 0, mix(-40, 0, smooth(t))));
+				// He likes it.
+				await filmed(1500, t => $('arm').setAttribute('transform', `rotate(${-35 + 35 * Math.cos(t * 6 * Math.PI)} 4 -6)`));
+				say('♥');
+				for (const turn of [-16, 16]) await filmed(800, t => { _alien.turn = turn * Math.sin(Math.min(1, t * 1.4) * Math.PI); _alien.up = Math.sin(t * Math.PI) * 4; drawAlien(); });
+				await filmed(900, t => { _alien.turn = 360 * smooth(t); _alien.up = Math.sin(t * Math.PI) * 15; drawAlien(); });
+				_alien.turn = 0; say('✶');
+				await filmed(900);
+				// The light slips down to the moon's face.
+				const from = spot(-30, 8);
+				await filmed(900, t => light({ x: mix(from.x, 106, t), y: mix(from.y, 90, t) }, 1));
+				wake(5200); look(80, 140); shake(); 
+				const el = add('words'); el.firstElementChild.textContent = '!?';
+				free(1100, t => { place(el, 88, 92 - 8 * t); el.setAttribute('opacity', Math.min(1, 3 - 3 * t)); }).then(() => el.remove());
+				await tween(900);
+				light({ x: 106, y: 90 }, 0);
+				await tween(1900, t => { walkers('crew', 20, -60, t); walkers('crowd', 164, 250, t); put('van', mix(80, -40, t * t)); put('banner', 0, mix(0, -40, t)); });
+				for (const x of [-1, 1]) { gaze(x); await tween(400); }
+				await wave(900);
+			} finally { news.remove(); _alien.turn = 0; _alien.up = 0; gaze(0); $('arm').removeAttribute('transform'); }
+		},
+		// The army comes for him too, until he tells them that he means no harm.
+		async army() {
+			await walkTo(-30);
+			const army = add('army'), part = name => army.querySelector(`.${name}`), aim = part('aim');
+			const roll = (name, from, to, t) => place(part(name), mix(from, to, smooth(t)), 143 - Math.abs(Math.sin(t * 16 * Math.PI)) * .5);
+			const stomp = (from, to, t) => place(part('robot'), mix(from, to, t), 143 - Math.abs(Math.sin(t * 6 * Math.PI)) * 3, Math.sin(t * 6 * Math.PI) * 5);
+			const tremble = ms => tween(ms, t => { _alien.turn = Math.sin(t * ms / 1e3 * 22 * Math.PI) * 4; drawAlien(); });
+			const PARTS = { tank: [-40, 26], tank2: [-90, 66], truck: [270, 190] };
+			for (const [name, [x]] of Object.entries(PARTS)) roll(name, x, x, 0);
+			stomp(260, 260, 0);
+			let sign = null;
+			try {
+				await tween(2200, t => { for (const [name, [from, to]] of Object.entries(PARTS)) roll(name, from, to, t); gaze(Math.sin(t * 4 * Math.PI), .7); });
+				say('?');
+				await tween(1700, t => stomp(260, 156, t));
+				// Everybody takes aim.
+				const at = spot(-30, 8);
+				aim.setAttribute('d', `M41 122L${at.x} ${at.y}M81 122L${at.x} ${at.y}M169 120L${at.x} ${at.y}`);
+				await tween(900, t => { aim.setAttribute('opacity', t * 9 % 2 < 1 ? 0 : .9); place(part('rockets'), 12, -9, 28 + 22 * t); });
+				show(aim, true);
+				say('!!'); await hop(13, 400);
+				await tremble(1500);
+				_alien.turn = 0;
+				sign = add('peace', $('alien'));
+				await tween(450, t => sign.setAttribute('transform', `translate(-3 -4) rotate(30) translate(0 ${20 * (1 - t)}) scale(${t})`));
+				await tremble(1100); _alien.turn = 0; drawAlien();
+				show(aim, false);
+				part('eye').setAttribute('fill', '#4dff8e');
+				await tween(700, t => place(part('rockets'), 12, -9, 50 - 22 * t));
+				for (const x of [41, 81, 156]) {
+					const el = add('words'); el.firstElementChild.textContent = '♥';
+					free(1500, t => { place(el, x, 118 - 14 * t); el.setAttribute('opacity', Math.min(1, 3 - 3 * t)); }).then(() => el.remove());
+				}
+				await tween(1300);
+				await tween(2300, t => { for (const [name, [from, to]] of Object.entries(PARTS)) roll(name, to, from, t); stomp(156, 262, t); });
+				sign.remove();
+				await wave(1200);
+				say('♥');
+			} finally { army.remove(); if (sign) sign.remove(); _alien.turn = 0; gaze(0); }
 		},
 		async startle() { say('!'); _alien.turn = 0; await hop(13, 450); await hop(5, 250); },
 		// Falls off the moon, and the ship brings him back.
@@ -305,7 +577,8 @@
 				if (_aboard) await putDown();
 				if (!_dragged && Math.hypot(_ship.x - HOME.x, _ship.y - HOME.y) > 3) await flyTo(HOME.x, HOME.y, 1000);
 				await tween(2500 + Math.random() * 3500);
-				_last = pick(['wave', 'fish', 'sign', 'nap', 'flag', 'juggle'].filter(name => name !== _last));
+				// A house stays for a few scenes.
+				_last = _house && ++_houseAge > 4 ? pick(['meteor', 'sneeze']) : pick(DAILY.filter(name => name !== _last && !(name === 'house' && _house)));
 				await SCENES[_last]();
 			}
 		} catch (e) { if (e !== 'ended') throw e; }
@@ -383,6 +656,7 @@
 			show($(id), false);
 		}
 		$('flags').textContent = '';
+		_house = null;
 	}
 	m_Event.AddHandler('control-changedstate', nState => {
 		leave();

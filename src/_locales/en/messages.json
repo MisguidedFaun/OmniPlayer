@@ -944,7 +944,7 @@
 		"message": "Following and alerts"
 	},
 	"F1502": {
-		"message": "<p>The purple <b>Following</b> button at the top lists your followed channels that are live on Twitch, Kick, YouTube and TikTok. Log in on each site in this browser to see its channels. The channel you are watching is always first.</p><p>Click the bell next to a channel to be told when it goes live. The browser has to be open for that.</p>"
+		"message": "<p>The purple <b>Following</b> button at the top lists your followed channels that are live on Twitch, Kick, YouTube and TikTok. Log in on each site in this browser to see its channels. The channel you are watching is always first.</p><p>Click the bell next to a channel to be told when it goes live. The browser has to be open for that. To have the same list on your other computers, sign in to the browser there and turn on its sync: <b>Add-ons</b> in Firefox, <b>Extensions</b> in Chrome.</p>"
 	},
 	"J1502": {
 		"message": "Several streams at once"
@@ -1208,7 +1208,7 @@
 		"message": "The names go to the site the channel is on, and for Kick also to Pusher, the service it uses for live messages. While you are signed in, Twitch is told what you are watching, so that channel points and drops work."
 	},
 	"F0877": {
-		"message": "If you turn on BetterTTV and 7TV emotes, those two get the channel’s number. Your settings stay in this browser."
+		"message": "If you turn on BetterTTV and 7TV emotes, those two get the channel’s number. Your settings stay in this browser. The list of channels you get alerts for also goes to your other computers, if you have turned on your browser’s own sync of extensions."
 	},
 	"F0878": {
 		"message": "Agree and watch"
@@ -1358,19 +1358,19 @@
 		"message": "Place"
 	},
 	"F0923": {
-		"message": "Bottom"
+		"message": "Bottom of the picture"
 	},
 	"F0924": {
-		"message": "Middle"
+		"message": "Middle of the picture"
 	},
 	"F0925": {
-		"message": "Top"
+		"message": "Top of the picture"
 	},
 	"F0926": {
 		"message": "Where you dragged it"
 	},
 	"F0927": {
-		"message": "You can also drag the captions to any place on the picture."
+		"message": "A strip makes room for the captions, so that they cover nothing. The picture gets a little smaller. You can also drag the captions to any place on the picture, and to its bottom or top edge for a strip."
 	},
 	"F0928": {
 		"message": "Text size, %"
@@ -1455,6 +1455,18 @@
 	},
 	"J0916": {
 		"message": "Ready. Captions come when you mute the stream."
+	},
+	"J0919": {
+		"message": "Turn captions on"
+	},
+	"J0920": {
+		"message": "Turn captions off"
+	},
+	"F0944": {
+		"message": "Strip below the picture"
+	},
+	"F0945": {
+		"message": "Strip above the picture"
 	},
 	"J0918": {
 		"message": "The colors could not start on this computer, so everyone has the same color."

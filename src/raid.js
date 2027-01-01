@@ -16,6 +16,7 @@
 	let _sIdChannel = '';
 	let _oSocket = null;
 	let _nReconnectAfter = RECONNECT_AFTER_MIN;
+	let _nTimerReconnect = 0;
 	let _nTimerSilence = 0;
 	let _nTimerHide = 0;
 	let _nTimerFollow = 0;
@@ -143,10 +144,11 @@
 
 	function connectLater(sReason) {
 		m_Log.Info(`[Raid] Disconnected: ${sReason}`);
-		setTimeout(AddHandlerExceptions(connect), _nReconnectAfter);
+		_nTimerReconnect = setTimeout(AddHandlerExceptions(connect), _nReconnectAfter);
 		_nReconnectAfter = Math.min(_nReconnectAfter * 2, RECONNECT_AFTER_MAX);
 	}
 	function connect() {
+		_nTimerReconnect = 0;
 		_oSite.getAddress().then(AddHandlerExceptions(open), vReason => connectLater(String(vReason)));
 	}
 	function open(sAddress) {
@@ -271,6 +273,10 @@
 		_nDeclinedUntil = performance.now() + DECLINED_FOR;
 		hide();
 	}));
+	// Its height depends on the theme and on how many lines it takes.
+	new ResizeObserver(() => {
+		document.body.style.setProperty('--raid', `${NodeById('raid').offsetHeight}px`);
+	}).observe(NodeById('raid'));
 	if (g_sSplitPane) {
 		window.addEventListener('message', AddHandlerExceptions(oEvent => {
 			if (oEvent.origin === location.origin && oEvent.source === window.parent && oEvent.data && oEvent.data.tw5split === 'state') {
@@ -282,6 +288,14 @@
 	window.addEventListener('pagehide', () => {
 		if (_oSocket) {
 			_oSocket.close();
+		}
+	});
+	// A raid often comes when the stream stops, so a lost connection doesn't wait for its turn then.
+	m_Event.AddHandler('control-changedstate', nState => {
+		if (nState === STATE_FINISHING_BROADCAST && _nTimerReconnect) {
+			clearTimeout(_nTimerReconnect);
+			_nReconnectAfter = RECONNECT_AFTER_MIN;
+			connect();
 		}
 	});
 	m_Event.AddHandler('twitch-receivedidchannel', sIdChannel => {

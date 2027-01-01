@@ -44,9 +44,9 @@ const RAID_ASK = 0, RAID_FOLLOW = 1, RAID_STAY = 2;
 // background-common.js has the same numbers.
 const NOTICE_AUTO = 0, NOTICE_BOTH = 1, NOTICE_DESKTOP = 2, NOTICE_PLAYER = 3;
 
-// When live captions show, and where. CAPTIONS_DRAGGED: at nCaptionsLeft and nCaptionsTop.
+// When live captions show, and where. CAPTIONS_DRAGGED: at nCaptionsLeft and nCaptionsTop. In a strip the picture makes room for them.
 const CAPTIONS_OFF = 0, CAPTIONS_ALWAYS = 1, CAPTIONS_MUTED = 2;
-const CAPTIONS_BOTTOM = 0, CAPTIONS_MIDDLE = 1, CAPTIONS_TOP = 2, CAPTIONS_DRAGGED = 3;
+const CAPTIONS_BOTTOM = 0, CAPTIONS_MIDDLE = 1, CAPTIONS_TOP = 2, CAPTIONS_DRAGGED = 3, CAPTIONS_BELOW = 4, CAPTIONS_ABOVE = 5;
 
 // What a click on the video does. CLICK_AS_WHEEL: until 1.6.0 the middle button went with bChangeVolumeWheel.
 const CLICK_AS_WHEEL = -1, CLICK_NOTHING = 0, CLICK_PAUSE = 1, CLICK_MUTE = 2, CLICK_FULLSCREEN = 3, CLICK_MENU = 4, CLICK_CHAT = 5;
@@ -667,7 +667,7 @@ const m_Settings = (() => {
 		nLiveNotice: Setting.CreateEnum(NOTICE_AUTO, [ NOTICE_AUTO, NOTICE_BOTH, NOTICE_DESKTOP, NOTICE_PLAYER ]),
 		nCaptions: Setting.CreateEnum(CAPTIONS_OFF, [ CAPTIONS_OFF, CAPTIONS_ALWAYS, CAPTIONS_MUTED ]),
 		sCaptionsLanguage: Setting.Create('en-US'),
-		nCaptionsPlace: Setting.CreateEnum(CAPTIONS_BOTTOM, [ CAPTIONS_BOTTOM, CAPTIONS_MIDDLE, CAPTIONS_TOP, CAPTIONS_DRAGGED ]),
+		nCaptionsPlace: Setting.CreateEnum(CAPTIONS_BOTTOM, [ CAPTIONS_BOTTOM, CAPTIONS_MIDDLE, CAPTIONS_TOP, CAPTIONS_DRAGGED, CAPTIONS_BELOW, CAPTIONS_ABOVE ]),
 		// The middle of the captions, as a share of the player's width and height.
 		nCaptionsLeft: Setting.CreateRange(.5, 0, 1),
 		nCaptionsTop: Setting.CreateRange(.5, 0, 1),
@@ -675,7 +675,7 @@ const m_Settings = (() => {
 		sCaptionsFont: Setting.CreateEnum('standard', [ 'standard', 'serif', 'typewriter', 'handwritten', 'narrow' ]),
 		sCaptionsColor: Setting.Create('#ffffff'),
 		sCaptionsBackground: Setting.Create('#000000'),
-		nCaptionsOpacity: Setting.CreateRange(75, 0, 100),
+		nCaptionsOpacity: Setting.CreateRange(60, 0, 100),
 		nCaptionsLines: Setting.CreateRange(2, 1, 5),
 		// 1: a color for each voice.
 		nCaptionsVoices: Setting.CreateEnum(0, [ 0, 1 ]),

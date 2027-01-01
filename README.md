@@ -27,7 +27,7 @@ It cannot play streams protected with DRM. Those are left to Twitch's own player
 | Chrome, Edge, Brave | [OmniPlayer in the Chrome Web Store](https://chromewebstore.google.com/detail/ddgkddnmpeihlkkcmnhnilldojiannlm) |
 | Android, Twitch only | [OmniPlayer 0.2.2](https://github.com/MisguidedFaun/OmniPlayer/raw/main/downloads/omniplayer-android-0.2.2.apk) |
 
-The code here is version 1.8.0, the same as in both stores.
+The code here is version 1.9.0. The stores can have 1.8.0 until they have checked it.
 
 To build the extension yourself, download this code, run `python3 build.py`, and look in the new `dist` folder.
 
@@ -96,19 +96,19 @@ this can stop working and need an update.
 - Sleep timer: stops the stream, or all streams of split view, after the chosen time. A message then offers to watch live, to open the channel's recording on Twitch or Kick at the place where it stopped, or to play on and start the timer again.
 - Split view: tabs above the chat choose whose chat to show.
 - Audio only: sound without video, to save bandwidth. It stays on in that tab until turned off.
-- Live alerts: the bell next to a channel in the Following menu, or next to the channel box for a channel that is offline. The browser must be running; channels are checked every minute.
+- Live alerts: the bell next to a channel in the Following menu, or next to the channel box for a channel that is offline. The browser must be running; channels are checked every minute. The list follows you to your other computers through the browser's own sync (Firefox: Settings, Sync, Add-ons; Chrome: Extensions). Firefox and Chrome do not share it with each other.
 - Kick: open a channel with the toolbar button on its kick.com page, by its link in the Following menu's box, or from the Following list, which shows followed Kick channels too if you are signed in on kick.com. Split view can mix sites.
 - YouTube live streams: same ways to open them as for Kick, with YouTube's chat, and the live channels you subscribe to in the Following list if you are signed in on youtube.com. YouTube's own player shows the picture, so its quality menu is used and YouTube's ads are not skipped. Statistics, audio only and clips do not work there.
 - TikTok Live: same ways to open it, played by OmniPlayer itself, with qualities, audio only, split view, sleep timer and live alerts. The chat is TikTok's own page with everything but the chat hidden. Followed live channels are listed if you are signed in on tiktok.com. H.265 qualities appear only where the browser can play them.
 - Raids on Twitch and hosts on Kick: a box asks whether to watch the other channel. The Playback settings can make the player follow by itself, or always stay. The player listens for them on `hermes.twitch.tv`, or on the Pusher service that Kick uses.
 - When a chosen channel goes live, a visible player shows the news itself. The desktop notification comes only when no visible player can show it. “Live notifications” under Interface changes that: both, only the desktop or only the player.
 - Connection trouble is told apart from a stream that is offline. A failed request no longer ends the stream: the buffer plays on and the player tries again. If the buffer runs out, it says that Twitch or Kick can't be reached. A stream that stops is called interrupted for the first 30 seconds, then offline.
-- A stream that is offline gets its own screen, with the channel's name and buttons to be notified when it is live and to see who is live. The stream plays again by itself when it comes back. The moon, the Z's and the stars on it can be clicked, and an alien visits the moon and acts out small scenes; its ship can be clicked and dragged.
+- A stream that is offline gets its own screen, with the channel's name and buttons to be notified when it is live and to see who is live. The stream plays again by itself when it comes back. The moon, the Z's and the stars on it can be clicked, and an alien visits the moon and acts out small scenes by itself, such as building a house or meeting a TV crew; its ship can be clicked and dragged.
 - The right-click menu opens at the pointer, and has Settings and a link to support OmniPlayer. So does the menu of the OmniPlayer button on Twitch's pages.
 - Firefox: an update of the add-on waits while the player is open, so it does not stop a stream.
 - A small arrow under the blue Bonus Round box above Twitch's chat folds it away and shows it again.
 - Sound controls next to the volume slider: one tick evens out loud and quiet parts, and an equalizer has presets and five bands. Both are remembered for each channel. Loud moments are also softened while the sleep timer runs; a tick in its menu turns that off. Not for YouTube and DRM streams, which play in the sites' own players.
-- Live captions, off at first: the browser's own speech-to-text (Web Speech API with `processLocally`, Firefox 160 and Chrome 139 or newer) writes what is said on the picture. No sound leaves the computer. Under Captions in the settings: off, always or only while the stream is muted; the spoken language; place, size, font, colors, background strength and number of lines. They can also be dragged. The browser downloads a language once, after a click on "Download": in Firefox 141 MB for English and 785 MB for all others together. One stream at a time has captions; in split view, a click on a stream moves them there. Not for YouTube and DRM streams, which play in the sites' own players.
+- Live captions, off at first: the browser's own speech-to-text (Web Speech API with `processLocally`, Firefox 160 and Chrome 139 or newer) writes what is said on the picture. No sound leaves the computer. The button next to "audio only" turns them on and off. Under Captions in the settings: off, always or only while the stream is muted; the spoken language; place, size, font, colors, background strength and number of lines. They can be on the picture or in a strip of their own below or above it, for which the picture gets a little smaller. They can also be dragged, to the bottom or top edge for a strip. The browser downloads a language once, after a click on "Download": in Firefox 141 MB for English and 785 MB for all others together. One stream at a time has captions; in split view, a click on a stream moves them there. Not for YouTube and DRM streams, which play in the sites' own players.
 - Experimental, off at first: a color for each voice in the captions. Two small models in the extension, run by ONNX Runtime Web, guess on the computer who is talking. In tests about one word in ten had the wrong color; it is more with music or game sound, or when people interrupt each other. The color follows a second or two after the word.
 - The version is at the top of the right-click menu and in the bottom left corner of the settings.
 - The settings window and the help can be dragged by the bar at its top, or by any empty spot. A double click on the bar puts it back in the corner. The categories are in a column on the left. Under Colors / Themes, it has eighteen themes: Subtle, Neon, Glass, Terminal, Night, Pixel, Paper, Sunset, Sakura, Wood, Nordic Frost, Synthwave, Retro CRT, Paper and Ink, Deep Ocean, Black Fire, Christmas and Summer Flowers, each for the whole player: bars, buttons, windows and the right-click menu.
@@ -132,6 +132,7 @@ Tests run the built extension in a real browser against `test/mock-twitch.mjs`. 
 openssl, `npm i playwright` and permission to listen on port 443.
 
     test/make-media.sh
+    node test/alerts-sync.mjs         # the shared list of live alerts, without a browser
     node test/run-chrome.mjs
     FIREFOX=... GECKODRIVER=... node test/run-firefox.mjs
 

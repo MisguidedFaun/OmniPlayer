@@ -170,9 +170,18 @@ api.runtime.onMessage.addListener((oMessage, oSender, fnReply) => {
 });
 
 // Live alerts: a notification when one of the chosen channels goes live. Needs no sign-in.
-// Only this script writes oLiveAlerts: { login: { sName, sStream, nSeenAt } }, where sStream is the id
-// of the stream seen last ('' if none, null if not checked yet) and nSeenAt the time it was seen live.
+// Only this script writes oLiveAlerts: { login: { sName, sStream, nSeenAt, nSetAt } }, where sStream is the id
+// of the stream seen last ('' if none, null if not checked yet), nSeenAt the time it was seen live and nSetAt
+// the time the viewer chose the channel (missing if that was before version 1.9).
 const ALERTS_KEY = 'oLiveAlerts';
+// { login: time } of the channels that were turned off.
+const ALERTS_OFF_KEY = 'oLiveAlertsOff';
+// In storage.sync, which the browser shares between the viewer's computers, every channel has an item of its
+// own, so that changes on two computers don't overwrite each other: { sName, nSetAt } or { nOffAt }.
+const ALERTS_SYNC_PREFIX = 'alert.';
+const ALERTS_OFF_KEEP_TIME = 365 * 86400e3;
+const ALERTS_OFF_KEEP_COUNT = 150;
+const ALERTS_MAX_NAME = 100;
 const ALERTS_ALARM = 'live-alerts';
 const ALERTS_INTERVAL_MINUTES = 1;
 const ALERTS_MAX_PER_REQUEST = 100;
@@ -353,7 +362,7 @@ function alertsNotifyOnDesktop(news) {
 	});
 }
 async function alertsCheck() {
-	if (!(await getAgreed()).bAgreed) {
+	if (!(await getAgreed()).bAgreedBefore) {
 		return;
 	}
 	const logins = Object.keys(await alertsGet());
@@ -406,13 +415,138 @@ async function alertsSchedule() {
 }
 async function alertsSet(login, alert) {
 	const alerts = await alertsGet();
+	const off = await alertsGetOff();
+	// Later than every choice before it, also if the clock of another computer is ahead.
+	const now = Math.max(Date.now(), (alerts[login] && alerts[login].nSetAt || 0) + 1, (off[login] || 0) + 1);
 	if (alert) {
-		alerts[login] = alert;
+		alerts[login] = {
+			...alert,
+			nSetAt: now
+		};
+		delete off[login];
 	} else {
 		delete alerts[login];
+		off[login] = now;
 	}
-	await alertsSave(alerts);
+	await api.storage.local.set({
+		[ALERTS_KEY]: alerts,
+		[ALERTS_OFF_KEY]: {
+			...off
+		}
+	});
 	await alertsSchedule();
+	await alertsSync();
+}
+// Without a prototype, because a channel can be called "constructor".
+async function alertsGetOff() {
+	return Object.assign(Object.create(null), (await api.storage.local.get(ALERTS_OFF_KEY))[ALERTS_OFF_KEY]);
+}
+// Brings this computer and storage.sync to the same list. For each channel the latest choice counts. A channel
+// that is missing on one side was never turned off there, so it is added. Runs in the queue of the changes.
+async function alertsSync() {
+	if (!(await getAgreed()).bAgreed) {
+		return;
+	}
+	try {
+		await alertsSyncNow();
+	} catch (error) {
+		// Without it the list still works on this computer.
+		console.warn('[OmniPlayer] live alerts, sync:', error);
+	}
+}
+async function alertsSyncNow() {
+	const shared = Object.create(null);
+	const time = value => Number.isFinite(value) && value > 0 ? value : 0;
+	for (const [key, value] of Object.entries(await api.storage.sync.get(null))) {
+		const login = key.startsWith(ALERTS_SYNC_PREFIX) ? key.slice(ALERTS_SYNC_PREFIX.length) : '';
+		if (CODE_CHANNEL.test(login) && value && typeof value == 'object') {
+			shared[login] = {
+				off: value.nOffAt !== undefined,
+				at: time(value.nOffAt === undefined ? value.nSetAt : value.nOffAt),
+				sName: typeof value.sName == 'string' && value.sName ? value.sName.slice(0, ALERTS_MAX_NAME) : nameFromCode(login)
+			};
+		}
+	}
+	const alerts = await alertsGet();
+	const off = await alertsGetOff();
+	const here = Object.create(null);
+	for (const [login, at] of Object.entries(off)) {
+		here[login] = {
+			off: true,
+			at: time(at)
+		};
+	}
+	for (const [login, {sName, nSetAt}] of Object.entries(alerts)) {
+		here[login] = {
+			off: false,
+			at: time(nSetAt),
+			sName
+		};
+	}
+	const latest = Object.create(null);
+	for (const login of new Set([ ...Object.keys(here), ...Object.keys(shared) ])) {
+		const a = here[login], b = shared[login];
+		// At the same time, on wins.
+		latest[login] = !b || a && (a.at > b.at || a.at === b.at && !a.off) ? a : b;
+	}
+	// Channels turned off long ago are forgotten, in the same way on every computer.
+	const forgotten = Object.entries(latest).filter(([, {off}]) => off).sort(([, a], [, b]) => b.at - a.at).
+		filter(([, {at}], i) => i >= ALERTS_OFF_KEEP_COUNT || Date.now() - at > ALERTS_OFF_KEEP_TIME).map(([login]) => login);
+	for (const login of forgotten) {
+		delete latest[login];
+	}
+	const differs = (a, b) => !a || a.off !== b.off || a.at !== b.at;
+	const set = {};
+	let changed = false;
+	for (const [login, item] of Object.entries(latest)) {
+		if (differs(shared[login], item)) {
+			set[ALERTS_SYNC_PREFIX + login] = item.off ? {
+				nOffAt: item.at
+			} : {
+				sName: item.sName,
+				nSetAt: item.at
+			};
+		}
+		if (differs(here[login], item)) {
+			changed = true;
+			if (item.off) {
+				delete alerts[login];
+				off[login] = item.at;
+			} else {
+				// What is live now is not news here.
+				alerts[login] = {
+					sStream: null,
+					nSeenAt: 0,
+					...alerts[login],
+					sName: item.sName,
+					nSetAt: item.at
+				};
+				delete off[login];
+			}
+		}
+	}
+	for (const login of forgotten) {
+		if (off[login] !== undefined) {
+			delete off[login];
+			changed = true;
+		}
+	}
+	if (changed) {
+		await api.storage.local.set({
+			[ALERTS_KEY]: alerts,
+			[ALERTS_OFF_KEY]: {
+				...off
+			}
+		});
+		await alertsSchedule();
+	}
+	const remove = forgotten.filter(login => shared[login]).map(login => ALERTS_SYNC_PREFIX + login);
+	if (remove.length) {
+		await api.storage.sync.remove(remove);
+	}
+	if (Object.keys(set).length) {
+		await api.storage.sync.set(set);
+	}
 }
 // Answers false if there is no such channel. A channel that is known to exist is saved before it is asked for.
 async function alertsTurnOn(login, known) {
@@ -494,6 +628,12 @@ api.notifications.onClicked.addListener(id => {
 });
 // Alarms do not always survive a restart of the browser.
 alertsRun(alertsSchedule);
+alertsRun(alertsSync);
+api.storage.onChanged.addListener((oChanges, sArea) => {
+	if (sArea === 'sync' ? Object.keys(oChanges).some(sKey => sKey.startsWith(ALERTS_SYNC_PREFIX)) : sArea === 'local' && oChanges.nAgreed) {
+		alertsRun(alertsSync);
+	}
+});
 api.runtime.onStartup.addListener(() => alertsCheck().catch(error => console.warn('[OmniPlayer] live alerts:', error)));
 
 // The browser forgets a changed icon when it closes, so it is set at every start.
